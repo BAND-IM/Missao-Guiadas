@@ -1,0 +1,53 @@
+# Lê o Datasphere e publica a tela no GitHub Pages. Se a leitura falhar, nada é publicado e a versão anterior continua.
+#
+# Secrets (Settings > Secrets and variables > Actions): DATASPHERE_TENANT_URL, DATASPHERE_TOKEN_URL,
+# DATASPHERE_CLIENT_ID, DATASPHERE_CLIENT_SECRET, DATASPHERE_SPACE.
+# Pages: Settings > Pages > Source: Deploy from a branch, gh-pages. Não adicione o gatilho pull_request aqui.
+name: Atualizar e publicar
+
+on:
+  # Só manual: Actions > Atualizar e publicar > Run workflow
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+      - name: Testes
+        run: python backend/tests/test_missao.py
+      - name: Ler o Datasphere
+        env:
+          PYTHONUTF8: "1"
+          DATASPHERE_TENANT_URL: ${{ secrets.DATASPHERE_TENANT_URL }}
+          DATASPHERE_TOKEN_URL: ${{ secrets.DATASPHERE_TOKEN_URL }}
+          DATASPHERE_CLIENT_ID: ${{ secrets.DATASPHERE_CLIENT_ID }}
+          DATASPHERE_CLIENT_SECRET: ${{ secrets.DATASPHERE_CLIENT_SECRET }}
+          DATASPHERE_SPACE: ${{ secrets.DATASPHERE_SPACE }}
+        run: python backend/gerar.py
+      - name: Publicar na branch gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Um commit só, sem histórico: a branch guarda apenas a versão atual
+          touch site/.nojekyll
+          cd site
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Publicação de $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

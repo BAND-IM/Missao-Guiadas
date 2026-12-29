@@ -1,0 +1,10 @@
+# Credenciais
+.env
+
+# Gerado a cada leitura e publicado direto no Pages
+site/api/
+
+~$*
+*.tmp
+__pycache__/
+.venv/

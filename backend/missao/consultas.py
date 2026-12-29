@@ -1,0 +1,93 @@
+"""consultas.py: leituras do Datasphere (somente GET). Qualquer falha interrompe: nunca há resultado parcial."""
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+
+from odata import carregar_config, iterar_paginas
+
+from . import regras as R
+from .planilha import Alvo, codigo
+
+SIMULTANEAS = 4
+
+
+def igual(coluna: str, valor: str) -> str:
+    return f"{coluna} eq '" + str(valor).replace("'", "''") + "'"
+
+
+def um_de(coluna: str, valores: list[str]) -> str:
+    return "(" + " or ".join(igual(coluna, v) for v in valores) + ")"
+
+
+def codigo_gc(texto: object) -> str:
+    """'Gc. An' -> 'AN'."""
+    return re.sub(r"^GC\.", "", re.sub(r"\s+", "", str(texto or "")).upper()).strip("-")
+
+
+def codigo_sv(texto: object) -> str:
+    """'Sv. G3. 1' -> 'G3.1'."""
+    m = re.match(r"^SV\.([A-Z0-9]+)\.(\d+)$", re.sub(r"\s+", "", str(texto or "")).upper())
+    return f"{m[1]}.{m[2]}" if m else ""
+
+
+def _linhas(objeto: str, select: list[str], filtro: str, parametros: str = "") -> list[dict]:
+    fim = f"{objeto}({parametros})/Set" if parametros else objeto
+    url = f"{carregar_config().url_analitica}/{objeto}/{fim}"
+    return [l for pagina in iterar_paginas(url, {"$select": ",".join(select), "$filter": filtro}) for l in pagina]
+
+
+def _venda(mes: str, colunas: list[str], extra: str) -> list[dict]:
+    linhas = _linhas(R.VENDA, colunas + [R.V_COBERTURA],
+                     " and ".join([igual("ANOMES_REF", mes), R.FILTRO_VENDA, extra]),
+                     f"P_DATA_INICIAL={mes[:4]}-{mes[4:]}-01")
+    return [l for l in linhas if float(l[R.V_COBERTURA] or 0) > 0]
+
+
+def vendas(mes: str, skus: list[str]) -> set[tuple[str, str]]:
+    """{(cliente, sku)} com venda no mês."""
+    return {(codigo(l[R.V_CLIENTE]), codigo(l[R.V_PRODUTO]))
+            for l in _venda(mes, [R.V_CLIENTE, R.V_PRODUTO], um_de(R.V_PRODUTO, skus))}
+
+
+def b2b(mes: str) -> set[str]:
+    return {codigo(l[R.V_CLIENTE]) for l in _venda(mes, [R.V_CLIENTE], R.FILTRO_B2B)}
+
+
+def comodato(mes: str, medida: str) -> dict[str, int]:
+    """{cliente: geladeiras instaladas (ou retiradas) no mês}."""
+    soma: dict[str, float] = defaultdict(float)
+    for l in _linhas(R.COMODATO, [R.C_CONTRATO, R.C_CLIENTE, R.C_QTD],
+                     f"{R.C_FILTRO} and {um_de('STATUS_COMODATO', R.C_STATUS[medida])} and {igual(R.C_MES[medida], mes)}"):
+        soma[codigo(l[R.C_CLIENTE])] += float(l[R.C_QTD] or 0)
+    return {c: round(q) for c, q in soma.items()}
+
+
+def _cadastro(filtro: str) -> dict[str, tuple[str, str, str]]:
+    sel = ["CD_CLIENTE", "CD_ROTA", "DS_GERENCIA_COMERCIAL_ATUAL", "DS_SUPERVISOR_ATUAL", "QUANTIDADE"]
+    return {codigo(l["CD_CLIENTE"]): (str(l["CD_ROTA"] or "").strip().upper(), codigo_gc(l["DS_GERENCIA_COMERCIAL_ATUAL"]),
+                                      codigo_sv(l["DS_SUPERVISOR_ATUAL"]))
+            for l in _linhas(R.CLIENTES, sel, "FL_CORRENTE eq 'S' and " + filtro)}
+
+
+def cadastro(clientes: set[str]) -> dict[str, tuple[str, str, str]]:
+    """{cliente: (rota, gerência, supervisão)}. Lê os ativos de uma vez e busca os que faltarem pelo código."""
+    achados = _cadastro("STATUS_CLIENTE eq 'Ativo'")
+    faltam = sorted(clientes - set(achados))
+    for i in range(0, len(faltam), 80):
+        achados |= _cadastro(um_de("CD_CLIENTE", faltam[i:i + 80]))
+    return {c: achados[c] for c in clientes if c in achados}
+
+
+def coletar(alvos: list[Alvo], mes: str) -> dict:
+    skus = sorted({a.codigo for a in alvos if a.tipo == "sku"})
+    tarefas = {"cadastro": (cadastro, {a.cliente for a in alvos}), "b2b": (b2b, mes),
+               "instalacoes": (comodato, mes, "instalacoes"), "retiradas": (comodato, mes, "retiradas")}
+    lotes = [l for i in range(SIMULTANEAS) if (l := skus[i::SIMULTANEAS])]
+    tarefas |= {f"vendas{i}": (vendas, mes, l) for i, l in enumerate(lotes)}
+    with ThreadPoolExecutor(SIMULTANEAS) as ex:
+        futuros = {n: ex.submit(t[0], *t[1:]) for n, t in tarefas.items()}
+        r = {n: f.result() for n, f in futuros.items()}
+    r["vendas"] = set().union(*(r.pop(f"vendas{i}") for i in range(len(lotes))))
+    return r
