@@ -30,8 +30,10 @@ C_FILTRO = ("AGRUPADOR_EQPTO eq 'Total Ko' and CLASSE_MATERIAL_Produto eq 'Gelad
 CLIENTES = "AM_BND_BASE_CLIENTE"
 
 # ---- Planilha: textos da coluna "Cód. Produto" que não são SKU
-COD_COMODATO = "Comodato GDM"
+COD_COMODATO = "comodato"          # basta conter a palavra
 COD_B2B = "Origem B2B"
+
+ROTA_EVENTUAL = "EV"                # rotas EV1, EVO, EVU...: sem meta, ficam fora da apuração
 
 GERENCIAS = {"AN": "Anápolis", "AP": "Aparecida", "AT": "Atacados", "DI": "Dianópolis", "G1": "Goiânia 01",
              "G2": "Goiânia 02", "G3": "Goiânia 03", "GU": "Gurupi", "IT": "Itumbiara", "MO": "Morrinhos",
@@ -46,5 +48,9 @@ NOTAS = [
     ("Geladeira", "Instalação líquida = instalações menos retiradas do mês. A missão é cumprida com líquida maior que "
                   "zero. Conta geladeiras Total Ko, sem rotas eventuais e sem clientes sem dia de visita. As listas "
                   "KO, Powerade e Retornáveis usam a mesma conta."),
+    ("Meta", "Da rota para cima, é a da aba META ROTA do Planificador, somada por supervisão e gerência. A planilha não "
+             "tem meta por PDV: nesse nível, a meta é o número de alvos do PDV."),
+    ("Realizado", "Alvos cumpridos. Atingimento = realizado ÷ meta."),
+    ("Rotas eventuais", "PDVs que hoje estão em rotas EV ficam fora da apuração."),
     ("Gerência, supervisão e rota", "São as atuais do cliente no cadastro."),
 ]

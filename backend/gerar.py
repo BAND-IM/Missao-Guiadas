@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from missao import regras as R
-from missao.calculo import alertas, cruzar, resumir
+from missao.calculo import alertas, cruzar, resumir, sem_eventuais
 from missao.consultas import coletar
 from missao.planilha import ErroPlanilha, ler, mais_recente
 from odata import ErroAutenticacao, ErroConfiguracao, ErroOData
@@ -46,20 +46,23 @@ def main() -> None:
     if not re.fullmatch(r"20\d{2}(0[1-9]|1[0-2])", mes) or mes > atual:
         ap.error("--mes deve ser AAAAMM e não pode ser futuro")
 
-    alvos = ler(arquivo)
-    print(f"{arquivo.name}: {len(alvos)} alvos. Lendo {mes} no Datasphere...", flush=True)
+    alvos, metas = ler(arquivo)
+    print(f"{arquivo.name}: {len(alvos)} alvos e {len(metas)} rotas com meta. Lendo {mes} no Datasphere...", flush=True)
     dados = coletar(alvos, mes)
     if not dados["vendas"] or not dados["cadastro"]:
         sys.exit("O Datasphere não devolveu vendas ou cadastro. Nada foi gravado.\n"
                  "No primeiro dia do mês isso é normal até a primeira venda.")
-    tabela = cruzar(alvos, dados)
+    validos = sem_eventuais(alvos, dados["cadastro"])
+    tabela = cruzar(validos, dados, metas)
     cab = {"atualizado_em": agora.isoformat(timespec="seconds"), "mes": mes, "mes_planilha": mes_planilha,
            "teste": mes != mes_planilha}
     resumo = resumir(tabela)
     gravar(RAIZ / "site" / "api" / "v1", {
         "linhas.json": {**cab, **tabela},
-        "resumo.json": {**cab, **resumo, "nomes_gerencias": R.GERENCIAS, "alertas": alertas(alvos, dados),
+        "resumo.json": {**cab, **resumo, "nomes_gerencias": R.GERENCIAS, "alertas": alertas(validos, dados, metas, len(alvos) - len(validos)),
                         "notas": [{"titulo": t, "texto": x} for t, x in R.NOTAS]}})
+    for p, v in resumo["metas"][0]["pilares"].items():
+        print(f"  {p:<34}{v['realizado']:>6} de {v['meta']:>8} de meta  {v['atingimento']}%")
     for m in resumo["missoes"]:
         print(f"  {m['missao']:<34}{m['cumpridos']:>6} de {m['alvos']:>6}  {m['percentual']:>6}%")
     print(f"  {'Total':<34}{resumo['total']['cumpridos']:>6} de {resumo['total']['alvos']:>6}")

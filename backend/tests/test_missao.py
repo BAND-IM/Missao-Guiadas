@@ -9,41 +9,64 @@ import openpyxl
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from missao import consultas as Q, regras as R  # noqa: E402
-from missao.calculo import alertas, cruzar, resumir  # noqa: E402
-from missao.planilha import CABECALHO, Alvo, ErroPlanilha, codigo, ler, mais_recente  # noqa: E402
+from missao.calculo import alertas, cruzar, resumir, sem_eventuais  # noqa: E402
+from missao.planilha import CABECALHO, CABECALHO_META, Alvo, ErroPlanilha, Meta, codigo, ler, mais_recente  # noqa: E402
 
+GEL = "Novo Comodato GDM, Liquido"
+METAS = {"111": Meta("Mista", [3, 3], [2.1, 2.1]), "210": Meta("Mista", [2, 1], [1.4, .7]), "999": Meta("Mista", [9, 9], [9, 9])}
 ALVOS = [Alvo("Coca", "Coca 2L", "3072", "1"), Alvo("Coca", "Coca 2L", "3072", "2"), Alvo("Coca", "Zero", "1510", "1"),
-         Alvo("Digital", "B2B", R.COD_B2B, "2"), Alvo("Gel", "KO", R.COD_COMODATO, "1"),
-         Alvo("Gel", "KO", R.COD_COMODATO, "2"), Alvo("Gel", "Ret", R.COD_COMODATO, "1"),
-         Alvo("Gel", "KO", R.COD_COMODATO, "3")]
+         Alvo("Digital", "B2B", R.COD_B2B, "2"), Alvo("Gel", "KO", GEL, "1", "PERFORMANCE"),
+         Alvo("Gel", "KO", GEL, "2", "PERFORMANCE"), Alvo("Gel", "Ret", GEL, "1", "PERFORMANCE"),
+         Alvo("Gel", "KO", GEL, "3", "PERFORMANCE")]
 DADOS = {"vendas": {("1", "3072")}, "b2b": {"2"}, "instalacoes": {"1": 2, "2": 1}, "retiradas": {"1": 1, "2": 1, "3": 1},
          "cadastro": {"1": ("111", "AN", "AN.1"), "2": ("210", "AP", "AP.2")}}
 
 
 class Calculo(unittest.TestCase):
     def test_cumprimento(self):
-        self.assertEqual([l[3:] for l in cruzar(ALVOS, DADOS)["linhas"]],
+        self.assertEqual([l[3:] for l in cruzar(ALVOS, DADOS, METAS)["linhas"]],
                          [[1], [0], [0], [1], [1, 2, 1], [0, 1, 1], [1, 2, 1], [0, 0, 1]])
 
     def test_resumo_nao_repete_geladeira_do_pdv(self):
-        r = resumir(cruzar(ALVOS, DADOS))
+        r = resumir(cruzar(ALVOS, DADOS, METAS))
         gel = r["missoes"][2]
         self.assertEqual((gel["alvos"], gel["cumpridos"], gel["instalacoes"], gel["retiradas"], gel["liquida"]), (4, 2, 3, 3, 0))
         self.assertEqual(sum(g["alvos"] for g in r["gerencias"]), len(ALVOS))
         self.assertEqual(sum(g["cumpridos"] for g in r["gerencias"]), r["total"]["cumpridos"])
 
+    def test_metas_por_nivel(self):
+        m = resumir(cruzar(ALVOS, DADOS, METAS))["metas"]
+        no = {(x["nivel"], x.get("gerencia"), x.get("rota")): x["pilares"] for x in m}
+        self.assertEqual(no["rota", "AN", "111"]["FAST START"], {"alvos": 2, "meta": 2.1, "realizado": 1, "atingimento": 47.62})
+        self.assertEqual(no["gerencia", "AP", None]["PERFORMANCE"], {"alvos": 1, "meta": .7, "realizado": 0, "atingimento": 0})
+        self.assertEqual(no["total", None, None]["FAST START"]["meta"], 3.5)     # a rota 999, sem PDV, não entra
+        self.assertEqual(no["gerencia", "", None]["PERFORMANCE"]["atingimento"], None)
+
+    def test_meta_nao_dobra_com_rota_em_duas_supervisoes(self):
+        d = {**DADOS, "cadastro": {"1": ("111", "AN", "AN.1"), "2": ("111", "AN", "AN.2"), "3": ("111", "AN", "AN.2")}}
+        self.assertEqual(resumir(cruzar(ALVOS, d, METAS))["metas"][0]["pilares"]["FAST START"]["meta"], 2.1)
+
+    def test_eventuais_ficam_fora(self):
+        self.assertEqual({a.cliente for a in sem_eventuais(ALVOS, {**DADOS["cadastro"], "2": ("EVO", "PO", "")})}, {"1", "3"})
+
     def test_alertas(self):
-        a = alertas(ALVOS, DADOS)
-        self.assertIn("Zero (1510)", a[0])
-        self.assertIn("1 PDVs", a[1])
+        a = " ".join(alertas(ALVOS, DADOS, {"111": METAS["111"], "999": METAS["999"]}, 4))
+        for t in ("4 alvos", "sem meta na planilha: 210", "sem PDV, fora do total da meta: 999", "Zero (1510)", "1 PDVs"):
+            self.assertIn(t, a)
 
 
 class Planilha(unittest.TestCase):
-    def _ler(self, linhas, cab=CABECALHO):
+    BOA = ["M", "P", 3072, 1000001]
+    META = [111, "Mista", 50, 35, 100, 24.499999]
+
+    def _ler(self, fast=(BOA,), perf=(["M", "G", GEL, "0001000002"],), meta=(META,), cab=CABECALHO, abas=("FAST START", "Performance ", "META ROTA")):
         with tempfile.TemporaryDirectory() as p:
             wb = openpyxl.Workbook()
-            for l in [cab, *linhas]:
-                wb.active.append(l)
+            wb.remove(wb.active)
+            for nome, linhas in zip(abas, ([cab, *fast], [CABECALHO, *perf], [*CABECALHO_META, *meta])):
+                ws = wb.create_sheet(nome)
+                for l in linhas:
+                    ws.append([c if c != "" else None for c in l])
             wb.save(Path(p) / "Planificador 202701.xlsx")
             wb.close()
             arq, mes = mais_recente(Path(p))
@@ -51,14 +74,17 @@ class Planilha(unittest.TestCase):
             return ler(arq)
 
     def test_leitura(self):
-        a = self._ler([["M", "P", 3072, 1000001], [None] * 4, ["M", "G", "Comodato GDM", "0001000002"]])
-        self.assertEqual([(x.codigo, x.cliente, x.tipo) for x in a], [("3072", "1000001", "sku"), ("Comodato GDM", "1000002", "comodato")])
+        a, m = self._ler(fast=(self.BOA, [None] * 4))
+        self.assertEqual([(x.codigo, x.cliente, x.tipo, x.pilar) for x in a],
+                         [("3072", "1000001", "sku", "FAST START"), (GEL, "1000002", "comodato", "PERFORMANCE")])
+        self.assertEqual(m, {"111": Meta("Mista", [50, 100], [35, 24.5])})
 
     def test_recusa(self):
-        for linhas, cab in ([[["M", "P", "outro texto", 1]], CABECALHO], [[["M", "P", 1, None]], CABECALHO],
-                            [[["M", "P", 1, 1]], ["A", "B", "C", "D"]], [[], CABECALHO]):
-            with self.assertRaises(ErroPlanilha):
-                self._ler(linhas, cab)
+        for caso in ({"fast": (["M", "P", "outro texto", 1],)}, {"fast": (["M", "P", 1, None],)}, {"cab": ["A", "B", "C", "D"]},
+                     {"meta": (self.META, self.META)}, {"meta": ([111, "Mista", 50, None, 100, 70],)}, {"meta": ()},
+                     {"abas": ("FAST START", "PERFORMANCE", "Outra")}):
+            with self.subTest(caso), self.assertRaises(ErroPlanilha):
+                self._ler(**caso)
 
     def test_codigo(self):
         self.assertEqual([codigo(v) for v in (3072, 3072.0, " 003072 ", "Origem  B2B", None)], ["3072"] * 3 + ["Origem B2B", ""])

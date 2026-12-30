@@ -164,14 +164,94 @@ function desenharMatriz() {
   if (foco !== undefined) [...document.querySelectorAll("#matriz [data-no]")].find((b) => b.dataset.no === foco)?.focus();
 }
 
+/* ---------------------------------------------------------------- metas */
+const metasAbertas = new Set();
+let nosMeta = null;
+/** Total > gerência > supervisão > rota > PDV. Da rota para cima, meta da planilha; no PDV, o número de alvos dele. */
+function arvoreDeMetas() {
+  if (nosMeta) return nosMeta;
+  const pilar = new Map(D.missoes.map((m, i) => [m, D.missao_pilar[i]]));
+  nosMeta = new Map();
+  const no = (chave, dados) => {
+    if (!nosMeta.has(chave)) {
+      nosMeta.set(chave, { ...dados, filhos: [], v: D.pilares.map(() => ({ alvos: 0, meta: 0, real: 0 })) });
+      if (dados.pai !== undefined) nosMeta.get(dados.pai).filhos.push(chave);
+    }
+    return nosMeta.get(chave);
+  };
+  const caminho = (gc, sv, rota) => [no("total", { nivel: "total", nome: "Total" }),
+    no(gc, { nivel: "gc", nome: nomeGc(gc), pai: "total", gc }),
+    no(`${gc}|${sv}`, { nivel: "sv", nome: sv || "Sem supervisão", pai: gc, gc, sv }),
+    no(`${gc}|${sv}|${rota}`, { nivel: "rota", nome: rota || "Sem rota", pai: `${gc}|${sv}`, gc, sv, rota })];
+  for (const a of alvos) {
+    const rota = `${a.gc}|${a.sv}|${a.rota}`, p = pilar.get(a.missao);
+    const nos = [...caminho(a.gc, a.sv, a.rota), no(`${rota}|${a.pdv}`, { nivel: "pdv", nome: a.pdv, pai: rota, gc: a.gc, sv: a.sv, rota: a.rota, pdv: a.pdv })];
+    for (const n of nos) { n.v[p].alvos++; n.v[p].real += a.ok; }
+    nos[4].v[p].meta++;
+  }
+  for (const [r, segmentacao, , meta] of D.metas) {
+    const [rota, gc, sv] = D.rotas[r], nos = caminho(gc, sv, rota);
+    nos[3].segmentacao = segmentacao;
+    for (const n of nos) meta.forEach((m, i) => { n.v[i].meta += m; });
+  }
+  for (const n of nosMeta.values()) { n.filhos.sort(ordenar); for (const v of n.v) v.meta = Math.round(v.meta * 100) / 100; }
+  return nosMeta;
+}
+
+function desenharMetas() {
+  const nos = arvoreDeMetas(), decimal = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  const titulo = (p) => p.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+  $("metas").tHead.replaceChildren(
+    el("tr", {}, el("td"), ...D.pilares.map((p) => el("th", { scope: "colgroup", colSpan: 4, className: "inicio", textContent: titulo(p) }))),
+    el("tr", {}, el("th", { scope: "col", textContent: "Gerência, supervisão, rota e PDV" }), ...D.pilares.flatMap(() => [["Alvos", "alvos inicio"], ["Meta", ""], ["Realizado", ""], ["Ating.", ""]]
+      .map(([t, c]) => el("th", { scope: "col", className: `num ${c}`, textContent: t })))));
+  const foco = document.activeElement?.dataset?.no, linhas = [];
+  const incluir = (k) => {
+    const n = nos.get(k), aberta = n.nivel === "total" || metasAbertas.has(k), th = el("th", { scope: "row" });
+    if (n.nivel === "total") th.textContent = n.nome;
+    else {
+      const b = el("button", { type: "button", textContent: n.nome });
+      b.dataset.no = k;
+      if (n.nivel === "pdv") { b.setAttribute("aria-label", `Ver missões do PDV ${n.pdv}`); b.onclick = () => abrirPdv(n.pdv); }
+      else { b.setAttribute("aria-expanded", String(aberta)); b.onclick = () => { aberta ? metasAbertas.delete(k) : metasAbertas.add(k); desenharMetas(); }; }
+      th.append(b);
+      if (n.segmentacao) th.append(el("small", { textContent: n.segmentacao }));
+    }
+    linhas.push(el("tr", { className: `nivel-${n.nivel}` }, th, ...n.v.flatMap((v) => [
+      el("td", { className: "alvos inicio", textContent: v.alvos ? num(v.alvos) : "–" }), el("td", { textContent: v.meta ? decimal(v.meta) : "–" }),
+      el("td", { className: "forte", textContent: v.alvos ? num(v.real) : "–" }), el("td", { className: v.meta && v.real >= v.meta ? "forte sim" : "", textContent: pct(v.real, v.meta) })])));
+    if (aberta) n.filhos.forEach(incluir);
+  };
+  incluir("total");
+  $("metas").tBodies[0].replaceChildren(...linhas);
+  if (foco !== undefined) [...document.querySelectorAll("#metas [data-no]")].find((b) => b.dataset.no === foco)?.focus();
+}
+
+function metasDoExcel() {
+  const nos = arvoreDeMetas(), NIVEL = { total: "Total", gc: "Gerência", sv: "Supervisão", rota: "Rota", pdv: "PDV" }, linhas = [];
+  const incluir = (k) => {
+    const n = nos.get(k);
+    linhas.push([NIVEL[n.nivel], n.gc ?? null, n.sv ?? null, n.rota ?? null, n.pdv ? +n.pdv : null,
+      ...n.v.flatMap((v) => [v.alvos, v.meta, v.real, v.meta ? Math.floor(v.real / v.meta * 10000) / 100 : null])]);
+    n.filhos.forEach(incluir);
+  };
+  incluir("total");
+  return linhas;
+}
+
+const ABAS = ["missoes", "metas", "gerencias"];
+let abaAtual = "missoes";
 function mostrarAba(nome) {
-  for (const n of ["missoes", "gerencias"]) {
+  abaAtual = nome;
+  for (const n of ABAS) {
     $(`aba-${n}`).setAttribute("aria-selected", String(n === nome));
     $(`aba-${n}`).tabIndex = n === nome ? 0 : -1;
     $(`painel-${n}`).hidden = n !== nome;
   }
-  $("exportar").hidden = nome === "gerencias";      // exporta a lista de PDVs, que só existe na aba Missões
+  $("exportar").hidden = nome === "gerencias";      // exporta a lista de PDVs ou a tabela de metas
+  $("exportar").disabled = nome === "missoes" && !visiveis.length;
   if (nome === "gerencias") desenharMatriz();
+  if (nome === "metas") desenharMetas();
 }
 
 function linhasDoExcel() {
@@ -179,10 +259,12 @@ function linhasDoExcel() {
     a.inst, a.ret, a.inst === null ? null : a.inst - a.ret]);
 }
 function exportar() {
-  const partes = montarXlsx(["Missão", "Tarefa/Produto", "Cód. Produto", "Cód. Cliente", "Gerência", "Supervisão", "Rota", "Situação", "Instalações", "Retiradas", "Instalação líquida"],
+  const metas = abaAtual === "metas";
+  const partes = metas ? montarXlsx(["Nível", "Gerência", "Supervisão", "Rota", "Cód. Cliente", ...D.pilares.flatMap((p) => ["Alvos", "Meta", "Realizado", "Atingimento %"].map((c) => `${c} ${p}`))],
+    metasDoExcel(), [12, 11, 12, 9, 13, 18, 18, 22, 26, 20, 20, 24, 28], "Metas") : montarXlsx(["Missão", "Tarefa/Produto", "Cód. Produto", "Cód. Cliente", "Gerência", "Supervisão", "Rota", "Situação", "Instalações", "Retiradas", "Instalação líquida"],
     linhasDoExcel(), [32, 38, 16, 13, 11, 12, 9, 14, 12, 11, 18]);
   const url = URL.createObjectURL(new Blob(partes, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-  el("a", { href: url, download: `Missao Guiadas ${D.mes}${D.teste ? " TESTE" : ""}.xlsx` }).click();
+  el("a", { href: url, download: `Missao Guiadas ${metas ? "metas " : ""}${D.mes}${D.teste ? " TESTE" : ""}.xlsx` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
@@ -203,9 +285,9 @@ function ligar() {
   $("exportar").onclick = exportar;
   $("fechar").onclick = () => $("detalhe").close();
   $("detalhe").onclick = (e) => { if (e.target === $("detalhe") && e.clientX < $("detalhe").getBoundingClientRect().left) $("detalhe").close(); };
-  for (const n of ["missoes", "gerencias"]) {
+  for (const n of ABAS) {
     $(`aba-${n}`).onclick = () => mostrarAba(n);
-    $(`aba-${n}`).onkeydown = (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const o = n === "missoes" ? "gerencias" : "missoes"; mostrarAba(o); $(`aba-${o}`).focus(); } };
+    $(`aba-${n}`).onkeydown = (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const o = ABAS[(ABAS.indexOf(n) + (e.key === "ArrowRight" ? 1 : ABAS.length - 1)) % ABAS.length]; mostrarAba(o); $(`aba-${o}`).focus(); } };
   }
 }
 

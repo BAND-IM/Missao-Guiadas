@@ -85,6 +85,21 @@ td { padding: 9px 12px; border-bottom: 1px solid var(--linha); }
 .matriz td button:hover { box-shadow: inset 0 0 0 1px var(--texto); }
 .matriz td.sem { color: var(--apoio); padding-right: 13px; }
 
+.metas td { padding: 10px 12px; }
+.metas thead tr:first-child th { border-bottom: 0; padding-bottom: 0; color: var(--texto); font-size: 14px; font-weight: 620; }
+.metas thead td { border: 0; }
+.metas .inicio { border-left: 1px solid var(--linha); }
+.metas .forte { font-weight: 620; }
+.metas .nivel-total td, .metas .nivel-total th { background: var(--superficie); font-weight: 650; }
+.metas .nivel-total th { height: 44px; }
+.metas .nivel-rota th { padding-left: 52px; } .metas .nivel-rota th button { font-weight: 400; color: var(--texto); }
+.metas .nivel-pdv th { padding-left: 88px; } .metas .nivel-pdv th button { font-weight: 400; color: var(--destaque); }
+.metas .nivel-pdv th button::before { content: none; }
+.metas .nivel-pdv th button:hover { text-decoration: underline; }
+.metas .nivel-pdv td { color: var(--apoio); }
+.metas th small { margin-left: 8px; font-size: 12.5px; font-weight: 400; color: var(--apoio); }
+.metas td.sim { color: var(--ok); }
+
 .rodape { margin-top: 56px; padding-block: 20px 40px; border-top: 1px solid var(--linha); }
 summary { padding: 12px 0; width: fit-content; color: var(--destaque); font-weight: 560; }
 .rodape dl { margin: 0; max-width: 75ch; } .rodape dt { font-weight: 600; } .rodape dd { margin: 0 0 12px; color: var(--apoio); }
@@ -125,6 +140,8 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
   .lista .vazio { grid-column: 1 / -1; }
   .paginas { justify-content: space-between; }
   .matriz { min-width: 940px; }
+  .metas { min-width: 640px; } .metas .alvos { display: none; } .metas th small { display: none; }
+  .metas .nivel-sv th { padding-left: 24px; } .metas .nivel-rota th { padding-left: 36px; } .metas .nivel-pdv th { padding-left: 54px; }
   dialog { width: 100vw; border-left: 0; padding: 20px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before { animation: none !important; transition: none !important; } }

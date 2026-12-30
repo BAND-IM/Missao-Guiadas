@@ -82,10 +82,11 @@ def cadastro(clientes: set[str]) -> dict[str, tuple[str, str, str]]:
 
 def coletar(alvos: list[Alvo], mes: str) -> dict:
     skus = sorted({a.codigo for a in alvos if a.tipo == "sku"})
-    tarefas = {"cadastro": (cadastro, {a.cliente for a in alvos}), "b2b": (b2b, mes),
-               "instalacoes": (comodato, mes, "instalacoes"), "retiradas": (comodato, mes, "retiradas")}
     lotes = [l for i in range(SIMULTANEAS) if (l := skus[i::SIMULTANEAS])]
-    tarefas |= {f"vendas{i}": (vendas, mes, l) for i, l in enumerate(lotes)}
+    # As vendas são as mais demoradas: começam primeiro
+    tarefas = {f"vendas{i}": (vendas, mes, l) for i, l in enumerate(lotes)}
+    tarefas |= {"cadastro": (cadastro, {a.cliente for a in alvos}), "b2b": (b2b, mes),
+               "instalacoes": (comodato, mes, "instalacoes"), "retiradas": (comodato, mes, "retiradas")}
     with ThreadPoolExecutor(SIMULTANEAS) as ex:
         futuros = {n: ex.submit(t[0], *t[1:]) for n, t in tarefas.items()}
         r = {n: f.result() for n, f in futuros.items()}

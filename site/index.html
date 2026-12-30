@@ -20,6 +20,7 @@
   </div>
   <div class="largura abas" role="tablist" aria-label="Visões">
     <button role="tab" id="aba-missoes" aria-controls="painel-missoes" aria-selected="true" type="button">Missões</button>
+    <button role="tab" id="aba-metas" aria-controls="painel-metas" aria-selected="false" tabindex="-1" type="button">Metas</button>
     <button role="tab" id="aba-gerencias" aria-controls="painel-gerencias" aria-selected="false" tabindex="-1" type="button">Gerências</button>
   </div>
 </header>
@@ -62,6 +63,16 @@
       <span id="pagina" class="apoio"></span>
       <button id="proxima" class="botao-contorno" type="button">Próxima</button>
     </nav>
+  </section>
+
+  <section id="painel-metas" role="tabpanel" aria-labelledby="aba-metas" hidden>
+    <div class="titulo-secao">
+      <h2>Meta e realizado</h2>
+      <p class="apoio">Abra a gerência para ver supervisões, rotas e PDVs. No PDV, a meta é o número de alvos dele.</p>
+    </div>
+    <div class="rolagem" tabindex="0" role="region" aria-label="Tabela de meta e realizado">
+      <table class="matriz metas" id="metas"><thead></thead><tbody></tbody></table>
+    </div>
   </section>
 
   <section id="painel-gerencias" role="tabpanel" aria-labelledby="aba-gerencias" hidden>

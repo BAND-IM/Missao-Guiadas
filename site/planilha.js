@@ -21,7 +21,7 @@
   }
 
   /** cabecalho: textos; linhas: listas de texto ou número (null = vazia); larguras: em caracteres. Devolve pedaços para um Blob. */
-  function montarXlsx(cabecalho, linhas, larguras) {
+  function montarXlsx(cabecalho, linhas, larguras, aba = "Missões") {
     const cel = (v, c, l, s) => v === null || v === "" ? "" : typeof v === "number" ? `<c r="${coluna(c)}${l}"><v>${v}</v></c>`
       : `<c r="${coluna(c)}${l}"${s} t="inlineStr"><is><t>${xml(v)}</t></is></c>`;
     const linha = (vs, l, s = "") => `<row r="${l}">${vs.map((v, c) => cel(v, c, l, s)).join("")}</row>`;
@@ -30,7 +30,7 @@
     return zip([
       ["[Content_Types].xml", `${ini}<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
       ["_rels/.rels", `${ini}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-      ["xl/workbook.xml", `${ini}<workbook ${main} xmlns:r="${rel}"><sheets><sheet name="Missões" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+      ["xl/workbook.xml", `${ini}<workbook ${main} xmlns:r="${rel}"><sheets><sheet name="${xml(aba)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
       ["xl/_rels/workbook.xml.rels", `${ini}<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
       ["xl/styles.xml", `${ini}<styleSheet ${main}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9141E"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf xfId="0"/><xf fontId="1" fillId="2" applyFont="1" applyFill="1" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
       ["xl/worksheets/sheet1.xml", `${ini}<worksheet ${main}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${larguras.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${linha(cabecalho, 1, ' s="1"')}${linhas.map((l, i) => linha(l, i + 2)).join("")}</sheetData><autoFilter ref="A1:${coluna(cabecalho.length - 1)}${linhas.length + 1}"/></worksheet>`],
