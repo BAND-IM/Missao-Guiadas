@@ -59,7 +59,8 @@ def main() -> None:
     resumo = resumir(tabela)
     gravar(RAIZ / "site" / "api" / "v1", {
         "linhas.json": {**cab, **tabela},
-        "resumo.json": {**cab, **resumo, "nomes_gerencias": R.GERENCIAS, "alertas": alertas(validos, dados, metas, len(alvos) - len(validos)),
+        "resumo.json": {**cab, **resumo, "nomes_gerencias": R.GERENCIAS, "meta_pendente": R.META_PENDENTE,
+                        "alertas": alertas(validos, dados, metas, len(alvos) - len(validos)),
                         "notas": [{"titulo": t, "texto": x} for t, x in R.NOTAS]}})
     for p, v in resumo["metas"][0]["pilares"].items():
         print(f"  {p:<34}{v['realizado']:>6} de {v['meta']:>8} de meta  {v['atingimento']}%")
