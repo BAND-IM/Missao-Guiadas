@@ -97,7 +97,7 @@ function lerEndereco() {
     try { localStorage.setItem(GUARDADO, endereco(aqui, { m: -1 })); } catch { /* navegação privada */ }
     limite = 0; $("busca").value = busca = "";
     desenhar();
-    if (!primeira && celular.matches) { scrollTo(0, 0); $("titulo").focus({ preventScroll: true }); }
+    if (!primeira && celular.matches) { scrollTo(0, 0); $(aqui.pai ? "lugar" : "titulo").focus({ preventScroll: true }); }
   }
   const pdv = p.get("pdv");
   if (pdv && porPdv.has(pdv)) abrirPdv(pdv);
@@ -115,11 +115,11 @@ function medidas(n) {
 
 function desenhar() {
   const pai = nos.get(aqui.pai), cel = celular.matches;
-  $("titulo").textContent = cel && pai ? aqui.nome : "Missão Guiadas";
+  $("onde").hidden = !pai;
+  $("lugar").textContent = pai ? aqui.nome : "";
   $("local").textContent = !cel ? mesPorExtenso(D.mes).replace(/^./, (c) => c.toUpperCase())
     : aqui.nivel === "total" ? "Todas as gerências" : aqui.nivel === "gc" ? "Gerência" : aqui.nivel === "sv" ? nomeGc(aqui.gc) : `${nomeSv(aqui.sv)}, ${nomeGc(aqui.gc)}`;
-  $("voltar").hidden = !pai;
-  if (pai) { $("voltar").href = endereco(pai); $("voltar").textContent = `‹ ${pai.nivel === "total" ? "Todas as gerências" : pai.nome}`; }
+  if (pai) { $("voltar").href = endereco(pai); $("voltar").setAttribute("aria-label", `Voltar para ${pai.nivel === "total" ? "todas as gerências" : pai.nome}`); }
   $("sem-missao").hidden = missao < 0;
   if (missao >= 0) $("sem-missao").textContent = `${nomeMissao(D.missoes[missao])}: limpar filtro`;
   $("filtros").classList.toggle("inicio", aqui.nivel === "total");
