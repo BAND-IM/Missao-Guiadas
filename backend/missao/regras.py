@@ -39,6 +39,9 @@ GERENCIAS = {"AN": "Anápolis", "AP": "Aparecida", "AT": "Atacados", "DI": "Dian
              "G2": "Goiânia 02", "G3": "Goiânia 03", "GU": "Gurupi", "IT": "Itumbiara", "MO": "Morrinhos",
              "PA": "Palmas", "PO": "Porangatu", "RI": "Rialma", "RV": "Rio Verde", "SL": "São Luís", "UR": "Uruaçu"}
 
+# Enquanto a área responsável não validar os 70%, a tela avisa. Depois da validação, troque para False.
+META_PENDENTE = True
+
 # Textos do "Como calculamos". Ao mudar um filtro acima, atualize aqui.
 NOTAS = [
     ("Alvo", "Cada linha da planilha: um PDV com um produto ou tarefa. O mesmo PDV pode ter vários alvos."),
@@ -49,7 +52,8 @@ NOTAS = [
                   "zero. Conta geladeiras Total Ko, sem rotas eventuais e sem clientes sem dia de visita. As listas "
                   "KO, Powerade e Retornáveis usam a mesma conta."),
     ("Meta", "Da rota para cima, é a da aba META ROTA do Planificador, somada por supervisão e gerência. A planilha não "
-             "tem meta por PDV: nesse nível, a meta é o número de alvos do PDV."),
+             "tem meta por PDV: no Excel exportado, a meta do PDV é o número de alvos dele."),
+    ("Meta por missão", "A planilha não tem. Ao escolher uma missão, o percentual é cumpridos ÷ alvos."),
     ("Realizado", "Alvos cumpridos. Atingimento = realizado ÷ meta."),
     ("Rotas eventuais", "PDVs que hoje estão em rotas EV ficam fora da apuração."),
     ("Gerência, supervisão e rota", "São as atuais do cliente no cadastro."),
