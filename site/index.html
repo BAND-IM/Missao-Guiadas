@@ -33,23 +33,27 @@
     </div>
     <button id="sem-missao" class="botao-contorno so-celular" type="button" hidden></button>
     <div class="cartoes" id="cartoes"></div>
+    <div class="abas so-celular" id="abas" role="group" aria-label="O que mostrar">
+      <button type="button" data-aba="equipe"></button><button type="button" data-aba="clientes">Clientes</button><button type="button" data-aba="missoes">Missões</button>
+    </div>
     <div class="colunas" id="colunas">
-      <section id="secao-equipe">
+      <section class="bloco" id="secao-equipe">
         <div class="titulo-secao"><h2 id="titulo-equipe"></h2><span id="apoio-equipe" class="apoio"></span></div>
         <div id="equipe"></div>
       </section>
-      <section>
-        <div class="titulo-secao"><h2>Missões</h2><span class="apoio">cumpridos de alvos</span></div>
+      <section class="bloco" id="secao-missoes">
+        <div class="titulo-secao"><h2>Missões</h2><span class="apoio">escolha para ver os clientes</span></div>
         <div id="missoes"></div>
       </section>
     </div>
-    <section id="secao-clientes">
+    <section class="bloco" id="secao-clientes">
       <div class="titulo-secao"><h2 id="titulo-clientes"></h2><span id="contagem" class="apoio" role="status"></span></div>
       <div class="busca-clientes">
         <label class="campo busca"><span>Buscar cliente</span><input id="busca" type="search" inputmode="numeric" autocomplete="off" placeholder="Código do cliente"></label>
-        <label class="campo"><span>Produto</span><select id="f-produto"></select></label>
-        <label class="campo"><span>Situação</span><select id="f-situacao"><option value="pendente">Com pendência</option><option value="completo">Sem pendência</option><option value="">Todos</option></select></label>
-        <button id="exportar-lista" class="botao-contorno" type="button">Exportar lista</button>
+        <button id="filtrar" class="botao-contorno so-celular" type="button" aria-expanded="false">Filtrar</button>
+        <label class="campo extra"><span>Produto</span><select id="f-produto"></select></label>
+        <label class="campo extra"><span>Mostrar</span><select id="f-situacao"><option value="oportunidade">Com oportunidades</option><option value="completo">Tudo cumprido</option><option value="">Todos</option></select></label>
+        <button id="exportar-lista" class="botao-contorno extra" type="button">Exportar lista</button>
       </div>
       <ul class="itens" id="clientes"></ul>
       <button id="mais" class="botao-contorno" type="button" hidden></button>
