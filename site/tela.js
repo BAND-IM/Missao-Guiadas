@@ -65,7 +65,8 @@ function montarArvore() {
 
 /* ---------------------------------------------------------------- endereço: #gc=G1&sv=G1.1&rota=111&missao=...&pdv=... */
 const GUARDADO = "missao-guiadas-local";
-let aqui, missao = -1, localAtual = null, abriuAqui = false;     // aqui: nó escolhido; missao: posição em D.missoes ou -1
+let aba = "equipe", aqui, missao = -1, localAtual = null, abriuAqui = false;     // aqui: nó escolhido; missao: posição em D.missoes ou -1
+let lugarDaAba, missaoDaAba = -1;
 const abertas = new Set();
 
 function endereco(no, { m = missao, pdv = null } = {}) {
@@ -87,7 +88,9 @@ function lerEndereco() {
   missao = D.missoes.indexOf(p.get("missao"));
   const local = endereco(aqui);
   if (local !== localAtual) {
-    const primeira = localAtual === null;
+    const primeira = localAtual === null, chave = aqui.chave;
+    if (chave !== lugarDaAba) { lugarDaAba = chave; aba = aqui.nivel === "rota" ? "clientes" : "equipe"; }
+    if (missao !== missaoDaAba) { missaoDaAba = missao; if (missao >= 0) aba = "clientes"; }
     localAtual = local;
     try { localStorage.setItem(GUARDADO, endereco(aqui, { m: -1 })); } catch { /* navegação privada */ }
     limite = 0; $("busca").value = busca = "";
@@ -105,7 +108,7 @@ const barra = (ok, n, classe = "") => { const i = el("i"); i.style.width = (n ? 
 /** O que mostrar de um nó: os dois pilares contra a meta ou, com missão escolhida, cumpridos contra alvos. */
 function medidas(n) {
   if (missao >= 0) return [{ titulo: nomeMissao(D.missoes[missao]), real: n.m[missao][1], base: n.m[missao][0] }];
-  return n.v.map((v, i) => ({ titulo: maiusculas(D.pilares[i]), real: v.real, base: v.meta, alvos: v.alvos }));
+  return n.v.map((v, i) => ({ titulo: maiusculas(D.pilares[i]), real: v.real, base: v.meta }));
 }
 
 function desenhar() {
@@ -117,9 +120,17 @@ function desenhar() {
   if (pai) { $("voltar").href = endereco(pai); $("voltar").textContent = `‹ ${pai.nivel === "total" ? "Todas as gerências" : pai.nome}`; }
   $("sem-missao").hidden = missao < 0;
   if (missao >= 0) $("sem-missao").textContent = `${nomeMissao(D.missoes[missao])}: limpar filtro`;
-  $("conteudo").classList.toggle("na-rota", aqui.nivel === "rota");
   $("filtros").classList.toggle("inicio", aqui.nivel === "total");
-  desenharFiltros(); desenharCartoes(cel); desenharEquipe(cel); desenharMissoes(cel); desenharClientes();
+  desenharAbas(); desenharFiltros(); desenharCartoes(cel); desenharEquipe(cel); desenharMissoes(cel); desenharClientes();
+}
+
+/** No celular, uma parte de cada vez. No computador, o CSS mostra todas. */
+function desenharAbas() {
+  $("conteudo").dataset.aba = aba;
+  for (const b of $("abas").children) {
+    b.setAttribute("aria-pressed", String(b.dataset.aba === aba));
+    if (b.dataset.aba === "equipe") { b.hidden = aqui.nivel === "rota"; b.textContent = { total: "Gerências", gc: "Supervisões", sv: "Rotas", rota: "" }[aqui.nivel]; }
+  }
 }
 
 function opcoes(id, primeira, itens, valor) {
@@ -132,21 +143,22 @@ function desenharFiltros() {
     .sort((a, b) => ordenar(a.nome, b.nome)).map((n) => [`n${n.chave}`, n.nome]);
   opcoes("f-gc", "Todas", nos.get("total").filhos.map((c) => [`n${c}`, nos.get(c).nome]), gc === undefined ? "" : `n${gc}`);
   opcoes("f-sv", "Todas", lista("sv"), sv === undefined ? "" : `n${gc}|${sv}`);
-  opcoes("f-rota", celular.matches ? "Escolha a sua rota" : "Todas", lista("rota"), rota === undefined ? "" : `n${gc}|${sv}|${rota}`);
+  opcoes("f-rota", celular.matches ? "Escolha sua rota" : "Todas", lista("rota"), rota === undefined ? "" : `n${gc}|${sv}|${rota}`);
   opcoes("f-missao", "Todas", D.missoes.map((m, i) => [String(i), nomeMissao(m)]), missao < 0 ? "" : String(missao));
 }
 
 function desenharCartoes(cel) {
-  $("cartoes").replaceChildren(...medidas(aqui).map(({ titulo, real, base, alvos: total }) => {
+  $("cartoes").replaceChildren(...medidas(aqui).map(({ titulo, real, base }) => {
     const comMeta = missao < 0, valor = el("span", { className: `valor ${base && real >= base ? "sim" : ""}`, textContent: pct(real, base) });
-    const linhas = comMeta ? [["Realizado", num(real)], ["Meta", base ? num(base) : "–"], ["Faltam", base ? num(faltam(real, base)) : "–"], ["Alvos", num(total)]]
-      : [["Cumpridos", num(real)], ["Alvos", num(base)], ["Pendentes", num(base - real)]];
+    const bateu = base > 0 && real >= base;
+    const frase = !base ? "Sem meta" : bateu ? (comMeta ? "Meta batida!" : "Tudo cumprido!") : null;
+    const recado = el("p", { className: `recado ${bateu ? "sim" : ""}` }, ...(frase ? [frase] : ["Faltam ", el("strong", { textContent: num(faltam(real, base)) }), comMeta && !cel ? " para a meta" : ""]));
     if (cel) return el("section", { className: "cartao" }, el("h2", { textContent: titulo }), valor, barra(real, base),
-      el("dl", {}, ...linhas.map(([t, x]) => el("div", {}, el("dt", { textContent: t }), el("dd", { textContent: x })))));
+      el("p", { className: "apoio" }, el("strong", { textContent: num(real) }), base ? ` de ${num(base)}` : ""), recado);
     return el("section", { className: "cartao" },
-      el("div", { className: "cartao-linha" }, el("h2", { textContent: titulo }), el("span", { className: "apoio", textContent: comMeta ? `${num(total)} alvos` : pilarDa(missao) })),
-      el("div", { className: "cartao-linha" }, valor, el("span", { className: "apoio" }, el("strong", { textContent: num(real) }), base ? ` de ${num(base)} ${comMeta ? "da meta" : "alvos"}` : " sem meta")),
-      barra(real, base), el("p", {}, "Faltam ", el("strong", { textContent: num(faltam(real, base)) }), comMeta ? " para a meta" : " para cumprir todos os alvos"));
+      el("div", { className: "cartao-linha" }, el("h2", { textContent: titulo }), el("span", { className: "apoio", textContent: comMeta ? "" : pilarDa(missao) })),
+      el("div", { className: "cartao-linha" }, valor, el("span", { className: "apoio" }, el("strong", { textContent: num(real) }), base ? ` de ${num(base)}${comMeta ? " da meta" : ""}` : " sem meta")),
+      barra(real, base), recado);
   }));
 }
 
@@ -156,7 +168,7 @@ function desenharEquipe(cel) {
   $("colunas").classList.toggle("uma", rota);
   if (rota) return;
   $("titulo-equipe").textContent = { total: "Gerências", gc: cel ? "Supervisões" : "Supervisões e rotas", sv: "Rotas" }[aqui.nivel];
-  $("apoio-equipe").textContent = missao < 0 ? "realizado de meta" : "cumpridos de alvos";
+  $("apoio-equipe").textContent = missao < 0 ? "realizado de meta" : "cumpridos de total";
   const deBase = (x) => `${num(x.real)} de ${x.base ? num(x.base) : "–"}`;
   if (cel) {
     $("equipe").replaceChildren(el("ul", { className: "itens" }, ...aqui.filhos.map((k) => nos.get(k)).map((n) => el("li", {}, el("a", { href: endereco(n) },
@@ -197,7 +209,7 @@ function desenharMissoes(cel) {
 }
 
 /* ---------------------------------------------------------------- clientes */
-let busca = "", produto = "", situacaoCliente = "pendente", limite = 0, listados = [];
+let busca = "", produto = "", situacaoCliente = "oportunidade", limite = 0, listados = [];
 function desenharClientes() {
   const base = alvos.filter((a) => (aqui.gc === undefined || a.gc === aqui.gc) && (aqui.sv === undefined || a.sv === aqui.sv) && (aqui.rota === undefined || a.rota === aqui.rota) && (missao < 0 || a.m === missao));
   const produtos = [...new Set(base.map((a) => a.produto))].sort(ordenar);
@@ -206,23 +218,24 @@ function desenharClientes() {
   const grupos = new Map();
   for (const a of base) if ((!produto || a.produto === produto) && (!busca || a.pdv.includes(busca))) grupos.has(a.pdv) ? grupos.get(a.pdv).push(a) : grupos.set(a.pdv, [a]);
   const todos = [...grupos].map(([pdv, lista]) => ({ pdv, lista, faltam: lista.filter((a) => !a.ok) }));
-  // Quem busca um código quer achar o cliente, com ou sem pendência
-  listados = todos.filter((c) => busca || !situacaoCliente || (situacaoCliente === "pendente") === c.faltam.length > 0).sort((a, b) => b.faltam.length - a.faltam.length || ordenar(a.pdv, b.pdv));
-  $("titulo-clientes").textContent = busca || !situacaoCliente ? "Clientes" : situacaoCliente === "pendente" ? "Clientes com pendência" : "Clientes sem pendência";
+  // Quem busca um código quer achar o cliente, mesmo com tudo cumprido
+  listados = todos.filter((c) => busca || !situacaoCliente || (situacaoCliente === "oportunidade") === c.faltam.length > 0).sort((a, b) => b.faltam.length - a.faltam.length || ordenar(a.pdv, b.pdv));
+  $("titulo-clientes").textContent = busca || !situacaoCliente ? "Clientes" : situacaoCliente === "oportunidade" ? "Clientes com oportunidades" : "Clientes com tudo cumprido";
   $("contagem").textContent = `${num(listados.length)} de ${num(todos.length)}`;
   $("exportar-lista").disabled = !listados.length;
   limite = limite || (celular.matches ? 5 : 10);
   $("clientes").replaceChildren(...listados.slice(0, limite).map(({ pdv, lista, faltam: f }) => el("li", {}, el("a", { href: endereco(aqui, { pdv }), onclick: () => { abriuAqui = true; } },
-    el("span", { className: "linha" }, el("span", { className: "nome", textContent: `Cliente ${pdv}` }), el("span", { className: f.length ? "falta" : "sim", textContent: f.length ? `${f.length} ${f.length === 1 ? "pendente" : "pendentes"}` : "Tudo cumprido" })),
-    el("span", { className: "missoes", textContent: [aqui.nivel === "rota" ? "" : nomeRota(lista[0].rota), [...new Set((f.length ? f : lista).map((a) => nomeMissao(a.missao)))].join(", ")].filter(Boolean).join(": ") })))),
-    ...(listados.length ? [] : [el("li", { className: "vazio", textContent: busca ? `Nenhum cliente com esse código em ${aqui.nivel === "total" ? "nenhuma rota" : aqui.nome}.` : "Nenhum cliente com esses filtros." })]));
+    el("span", { className: "linha" }, el("span", { className: "nome", textContent: `Cliente ${pdv}` }), el("span", { className: f.length ? "itens-faltam" : "sim", textContent: f.length ? `${f.length} ${f.length === 1 ? "item" : "itens"}` : "Tudo cumprido" })),
+    el("span", { className: "etiquetas" }, aqui.nivel === "rota" ? null : el("span", { className: "da-rota", textContent: nomeRota(lista[0].rota) }),
+      ...[...new Set((f.length ? f : lista).map((a) => nomeMissao(a.missao)))].map((m) => el("span", { textContent: m })))))),
+    ...(listados.length ? [] : [el("li", { className: "vazio", textContent: busca ? `Nenhum cliente com esse código${aqui.nivel === "total" ? "" : ` em ${aqui.nome}`}.` : "Nenhum cliente com esses filtros." })]));
   const resto = listados.length - limite;
   $("mais").hidden = resto <= 0;
   $("mais").textContent = listados.length <= 150 ? `Ver todos os ${num(listados.length)} clientes` : `Ver mais ${num(Math.min(50, resto))} clientes`;
 }
 
 function situacao(a) {
-  if (a.inst === null) return { texto: a.ok ? "Cumprida" : "Pendente", classe: a.ok ? "sim" : "falta" };
+  if (a.inst === null) return { texto: a.ok ? "Cumprido" : "Oportunidade", classe: a.ok ? "sim" : "falta" };
   const liq = a.inst - a.ret;
   return { texto: `Líquida ${liq > 0 ? "+" : liq < 0 ? "−" : ""}${Math.abs(liq)}`, classe: liq > 0 ? "sim" : "falta" };
 }
@@ -235,7 +248,7 @@ function abrirPdv(pdv) {
     return el("li", {}, el("span", {}, el("strong", { textContent: a.produto }), el("small", { textContent: nomeMissao(a.missao) + (a.inst === null && /^\d+$/.test(a.codigo) ? `, código ${a.codigo}` : "") })),
       el("span", { className: s.classe }, s.texto, a.inst === null ? null : el("small", { textContent: `Instalações ${a.inst}, retiradas ${a.ret}` })));
   });
-  $("detalhe-corpo").replaceChildren(el("p", { textContent: `${ok} de ${lista.length} ${lista.length === 1 ? "alvo cumprido" : "alvos cumpridos"}` }), el("ul", {}, ...itens));
+  $("detalhe-corpo").replaceChildren(el("p", { textContent: `${ok} de ${lista.length} ${lista.length === 1 ? "item cumprido" : "itens cumpridos"}` }), el("ul", {}, ...itens));
   if (!$("detalhe").open) $("detalhe").showModal();
   $("detalhe").scrollTop = 0;
 }
@@ -281,6 +294,8 @@ function ligar() {
   $("busca").oninput = (e) => { clearTimeout(espera); espera = setTimeout(() => { busca = e.target.value.replace(/\D/g, ""); refazer(); }, 120); };
   $("f-produto").onchange = (e) => { produto = e.target.value; refazer(); };
   $("f-situacao").onchange = (e) => { situacaoCliente = e.target.value; refazer(); };
+  $("filtrar").onclick = () => $("filtrar").setAttribute("aria-expanded", String($("filtrar").parentElement.classList.toggle("aberto")));
+  $("abas").onclick = (e) => { const b = e.target.closest("button"); if (b) { aba = b.dataset.aba; desenharAbas(); } };
   $("mais").onclick = () => { const antes = limite; limite = listados.length <= 150 ? listados.length : limite + 50; desenharClientes(); $("clientes").children[antes]?.firstElementChild.focus({ preventScroll: true }); };
   $("exportar").onclick = exportarMetas;
   $("exportar-lista").onclick = exportarLista;
