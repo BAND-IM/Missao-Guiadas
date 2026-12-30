@@ -41,7 +41,7 @@ GERENCIAS = {"AN": "Anápolis", "AP": "Aparecida", "AT": "Atacados", "DI": "Dian
              "G2": "Goiânia 02", "G3": "Goiânia 03", "GU": "Gurupi", "IT": "Itumbiara", "MO": "Morrinhos",
              "PA": "Palmas", "PO": "Porangatu", "RI": "Rialma", "RV": "Rio Verde", "SL": "São Luís", "UR": "Uruaçu"}
 
-# Enquanto a área responsável não validar os 70%, a tela avisa. Depois da validação, troque para False.
+# Enquanto a área responsável não validar os 70%, "Como calculamos" avisa. Depois da validação, troque para False.
 META_PENDENTE = True
 
 # Textos do "Como calculamos". Ao mudar um filtro acima, atualize aqui.

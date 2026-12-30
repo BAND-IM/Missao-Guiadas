@@ -9,7 +9,7 @@ Cruza o Planificador de Missões com o SAP Datasphere (somente leitura) e mostra
 - **Endereço:** guarda o que está aberto (`#gc=G1&sv=G1.1&rota=111`), então dá para enviar o link direto de uma rota.
 - **Dados novos:** com a tela aberta, ela confere a cada 5 minutos se há uma publicação nova.
 - **Acesso:** não há login. Quem tem o link vê todas as rotas.
-- **Meta de 70%:** o aviso de validação pendente sai ao trocar `META_PENDENTE` para `False` em `backend/missao/regras.py`.
+- **Meta de 70%:** a nota de validação pendente, em "Como calculamos", sai ao trocar `META_PENDENTE` para `False` em `backend/missao/regras.py`.
 
 ## Uso local
 

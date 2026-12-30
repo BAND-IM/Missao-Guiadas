@@ -38,6 +38,8 @@ h1:focus, .lugar:focus { outline: none; }
 main, #conteudo { display: grid; min-width: 0; gap: 24px; } main { padding-top: 24px; }
 main > *, .colunas > * { min-width: 0; }
 .aviso { padding: 10px 12px; border: 1px solid var(--atencao); border-radius: 8px; color: var(--atencao); font-size: 14px; }
+.atualizacao { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.tag { padding: 1px 8px; border-radius: 99px; background: var(--atencao); color: #1C1E20; font-size: 12px; font-weight: 650; white-space: nowrap; }
 .titulo-secao { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
 
 .campo { display: grid; gap: 6px; min-width: 0; }
