@@ -28,6 +28,7 @@ C_FILTRO = ("AGRUPADOR_EQPTO eq 'Total Ko' and CLASSE_MATERIAL_Produto eq 'Gelad
 
 # ---- Cadastro
 CLIENTES = "AM_BND_BASE_CLIENTE"
+NOME_FANTASIA = "NM_NOME_FANTASIA"
 
 # ---- Planilha: textos da coluna "Cód. Produto" que não são SKU
 COD_COMODATO = "comodato"          # basta conter a palavra

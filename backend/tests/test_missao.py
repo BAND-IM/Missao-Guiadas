@@ -20,13 +20,16 @@ ALVOS = [Alvo("Coca", "Coca 2L", "3072", "1"), Alvo("Coca", "Coca 2L", "3072", "
          Alvo("Gel", "KO", GEL, "2", "PERFORMANCE"), Alvo("Gel", "Ret", GEL, "1", "PERFORMANCE"),
          Alvo("Gel", "KO", GEL, "3", "PERFORMANCE")]
 DADOS = {"vendas": {("1", "3072")}, "b2b": {"2"}, "instalacoes": {"1": 2, "2": 1}, "retiradas": {"1": 1, "2": 1, "3": 1},
-         "cadastro": {"1": ("111", "AN", "AN.1"), "2": ("210", "AP", "AP.2")}}
+         "cadastro": {"1": ("111", "AN", "AN.1"), "2": ("210", "AP", "AP.2")}, "nomes": {"1": "Bar 1"}}
 
 
 class Calculo(unittest.TestCase):
     def test_cumprimento(self):
         self.assertEqual([l[3:] for l in cruzar(ALVOS, DADOS, METAS)["linhas"]],
                          [[1], [0], [0], [1], [1, 2, 1], [0, 1, 1], [1, 2, 1], [0, 0, 1]])
+
+    def test_nome_fantasia(self):
+        self.assertEqual([[p[0], p[2]] for p in cruzar(ALVOS, DADOS, METAS)["pdvs"]], [["1", "Bar 1"], ["2", ""], ["3", ""]])
 
     def test_resumo_nao_repete_geladeira_do_pdv(self):
         r = resumir(cruzar(ALVOS, DADOS, METAS))
@@ -119,6 +122,13 @@ class Consultas(unittest.TestCase):
             for falhas, status in ((3, 500), (1, 400)):
                 with mock.patch.object(Q, "iterar_paginas", paginas(falhas, status)), self.assertRaises(Q.ErroOData):
                     Q._linhas("O", ["n"], "f")
+
+    def test_coletar_separa_nome_e_local(self):
+        linha = {"CD_CLIENTE": "0001", "CD_ROTA": "111", "DS_GERENCIA_COMERCIAL_ATUAL": "Gc. An", "DS_SUPERVISOR_ATUAL": "Sv. An. 1",
+                 R.NOME_FANTASIA: " Bar  do Zé "}
+        with mock.patch.object(Q, "_linhas", side_effect=lambda objeto, *_: [linha] if objeto == R.CLIENTES else []):
+            d = Q.coletar(ALVOS[:1], "202701")
+        self.assertEqual((d["cadastro"], d["nomes"]), ({"1": ("111", "AN", "AN.1")}, {"1": "Bar do Zé"}))
 
     def test_falha_interrompe(self):
         with mock.patch.object(Q, "_linhas", side_effect=RuntimeError("caiu")), self.assertRaises(RuntimeError):

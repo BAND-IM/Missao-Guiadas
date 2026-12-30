@@ -82,7 +82,7 @@ tbody button[aria-expanded=true]::before { transform: rotate(90deg); }
 .itens a, .itens button { display: grid; gap: 8px; width: 100%; padding: 13px 0; border: 0; background: none; color: inherit; text-align: left; text-decoration: none; }
 .itens button[aria-pressed=true] { color: var(--destaque); }
 .itens .linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.itens strong { font-weight: 600; } .itens .nome { font-size: 16px; font-weight: 600; }
+.itens strong { font-weight: 600; } .itens .nome { min-width: 0; overflow-wrap: anywhere; font-size: 16px; font-weight: 600; }
 .itens small { font-size: 13px; font-weight: 400; color: var(--apoio); }
 .itens .par { display: flex; gap: 20px; } .itens .par > span { flex: 1 1 0; min-width: 0; display: grid; gap: 6px; }
 .itens .par strong { font-size: 17px; }
@@ -109,7 +109,7 @@ dialog[open] { animation: entrar .18s ease-out; }
 dialog::backdrop { background: rgb(0 0 0 / .6); }
 @keyframes entrar { from { transform: translateX(32px); opacity: 0; } }
 .detalhe-topo { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 20px; }
-.detalhe-topo h2 { font-size: 22px; }
+.detalhe-topo h2 { font-size: 20px; overflow-wrap: anywhere; }
 #detalhe-corpo h3 { margin: 24px 0 4px; font-size: 14px; font-weight: 560; color: var(--apoio); }
 #detalhe-corpo ul { list-style: none; margin: 0; padding: 0; }
 #detalhe-corpo li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
