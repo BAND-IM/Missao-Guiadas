@@ -314,13 +314,12 @@ function ligar() {
 }
 
 function cabecalho() {
-  const avisos = [];
-  if (D.teste) avisos.push(`Dados de teste: a lista é de ${mesPorExtenso(D.mes_planilha)}, mas o realizado é de ${mesPorExtenso(D.mes)}.`);
-  if (R.meta_pendente) avisos.push("Meta de 70% pendente de validação.");
-  $("aviso").textContent = avisos.join(" ");
-  $("aviso").hidden = !avisos.length;
+  $("teste").hidden = !D.teste;
+  const situacaoDosDados = [];
+  if (D.teste) situacaoDosDados.push({ titulo: "Dados Teste", texto: `A lista é de ${mesPorExtenso(D.mes_planilha)}, mas o realizado é de ${mesPorExtenso(D.mes)}.` });
+  if (R.meta_pendente) situacaoDosDados.push({ titulo: "Meta de 70%", texto: "Pendente de validação." });
   $("atualizado").textContent = `Atualizado em ${new Date(D.atualizado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(", ", " às ")}`;
-  $("notas").replaceChildren(...[{ titulo: "Fonte", texto: "SAP Datasphere e Planificador de Missões." }, ...R.notas, ...R.alertas.map((texto) => ({ titulo: "Atenção", texto }))]
+  $("notas").replaceChildren(...[...situacaoDosDados, { titulo: "Fonte", texto: "SAP Datasphere e Planificador de Missões." }, ...R.notas, ...R.alertas.map((texto) => ({ titulo: "Atenção", texto }))]
     .flatMap((n) => [el("dt", { textContent: n.titulo }), el("dd", { textContent: n.texto })]));
 }
 
