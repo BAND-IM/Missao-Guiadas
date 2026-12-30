@@ -46,7 +46,7 @@ def cruzar(alvos: list[Alvo], d: dict, metas: dict[str, Meta]) -> dict:
     return {"pilares": PILARES, "missao_pilar": [pilar_da[m] for m in missoes],
             "metas": [[rotas[dona[r]], m.segmentacao, m.oportunidade, m.meta] for r, m in metas.items() if r in dona],
             "missoes": list(missoes), "produtos": [list(p) for p in produtos], "rotas": [list(r) for r in rotas],
-            "pdvs": [[c, rotas[d["cadastro"].get(c, sem)], d["nomes"].get(c, "")] for c in clientes], "linhas": linhas}
+            "pdvs": [[c, rotas[d["cadastro"].get(c, sem)], *d["perfil"].get(c, ("", "", ""))] for c in clientes], "linhas": linhas}
 
 
 def _bloco(linhas: list[list]) -> dict:
