@@ -31,8 +31,10 @@ h2 { font-size: 18px; font-weight: 620; letter-spacing: -.01em; }
 .topo-linha { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 20px; }
 .logo { flex: none; width: 116px; height: 52px; }
 #exportar { margin-left: auto; }
-.voltar { display: inline-flex; align-items: center; min-height: 44px; color: var(--destaque); text-decoration: none; }
-h1:focus { outline: none; }
+.onde { align-items: center; }
+.voltar { flex: none; padding: 0; border: 0; background: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -16px; color: #FF453D; }
+h1:focus, .lugar:focus { outline: none; }
+.lugar { font-size: 18px; font-weight: 650; }
 main, #conteudo { display: grid; min-width: 0; gap: 24px; } main { padding-top: 24px; }
 main > *, .colunas > * { min-width: 0; }
 .aviso { padding: 10px 12px; border: 1px solid var(--atencao); border-radius: 8px; color: var(--atencao); font-size: 14px; }
@@ -108,7 +110,8 @@ dialog { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(480px, 100vw)
 dialog[open] { animation: entrar .18s ease-out; }
 dialog::backdrop { background: rgb(0 0 0 / .6); }
 @keyframes entrar { from { transform: translateX(32px); opacity: 0; } }
-.detalhe-topo { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 20px; }
+.detalhe-topo { display: flex; align-items: start; margin-bottom: 20px; }
+.detalhe-topo > div { padding-top: 7px; }
 .detalhe-topo h2 { font-size: 20px; overflow-wrap: anywhere; }
 #detalhe-corpo h3 { margin: 24px 0 4px; font-size: 14px; font-weight: 560; color: var(--apoio); }
 #detalhe-corpo ul { list-style: none; margin: 0; padding: 0; }
@@ -121,14 +124,14 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
   .largura { padding-inline: 16px; }
   .topo-linha { padding-block: 4px 16px; } #exportar { display: none; }
   .topo-linha { position: relative; } .logo { position: absolute; top: 12px; right: 16px; width: 80px; height: 36px; }
-  .voltar[hidden] + h1 { margin-top: 12px; }
+  .topo h1 { min-height: 40px; margin-top: 8px; line-height: 40px; padding-right: 92px; }
   main, #conteudo { gap: 18px; } main { padding-top: 16px; }
   .so-celular { display: block; }
   .filtros { display: none; } .filtros.inicio { display: grid; grid-template-columns: 1fr; }
   .filtros.inicio .campo:not(.rota) { display: none; }
   .cartoes { gap: 10px; } .cartao { padding: 16px 14px; gap: 10px; } .cartao h2 { font-size: 16px; } .valor { font-size: 34px; }
   .bloco { padding: 18px 14px 8px; }
-  .abas { display: flex; } .voltar.so-celular { display: inline-flex; }
+  .abas { display: flex; } .onde.so-celular { display: flex; }
   #conteudo:not([data-aba=equipe]) #secao-equipe, #conteudo:not([data-aba=missoes]) #secao-missoes, #conteudo:not([data-aba=clientes]) #secao-clientes { display: none; }
   #conteudo[data-aba=clientes] .colunas { display: none; }
   .colunas { grid-template-columns: 1fr; gap: 18px; }
