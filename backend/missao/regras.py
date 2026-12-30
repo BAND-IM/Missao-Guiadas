@@ -28,7 +28,8 @@ C_FILTRO = ("AGRUPADOR_EQPTO eq 'Total Ko' and CLASSE_MATERIAL_Produto eq 'Gelad
 
 # ---- Cadastro
 CLIENTES = "AM_BND_BASE_CLIENTE"
-NOME_FANTASIA = "NM_NOME_FANTASIA"
+# O que aparece ao lado do código do cliente: nome fantasia, dia de visita ("Ter - Qui") e segmento ("Boteco")
+PERFIL = ["NM_NOME_FANTASIA", "DIA_VIS", "DS_SEGMENTO"]
 
 # ---- Planilha: textos da coluna "Cód. Produto" que não são SKU
 COD_COMODATO = "comodato"          # basta conter a palavra
@@ -57,5 +58,5 @@ NOTAS = [
     ("Meta por missão", "A planilha não tem. Ao escolher uma missão, o percentual é cumpridos ÷ alvos."),
     ("Realizado", "Alvos cumpridos. Atingimento = realizado ÷ meta."),
     ("Rotas eventuais", "PDVs que hoje estão em rotas EV ficam fora da apuração."),
-    ("Gerência, supervisão e rota", "São as atuais do cliente no cadastro."),
+    ("Gerência, supervisão e rota", "São as atuais do cliente no cadastro, assim como o nome, o dia de visita e o segmento."),
 ]

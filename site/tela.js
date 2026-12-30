@@ -25,13 +25,15 @@ const nomeSv = (s) => s ? `Supervisão ${s}` : "Sem supervisão";
 const nomeRota = (r) => r ? `Rota ${r}` : "Sem rota";
 const nomeMissao = (m) => m.split(" - ").slice(1).join(" - ") || m;
 const nomeCliente = (a) => a.fantasia ? `${a.pdv} - ${a.fantasia}` : `Cliente ${a.pdv}`;
+const diasDe = (a) => a.dia ? a.dia.split(/\s*-\s*/) : [];
+const visita = (a) => diasDe(a).map((d) => d === "Sab" ? "Sáb" : d).join(", ") || "Sem dia de visita";
 const simples = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const pilarDa = (i) => maiusculas(D.pilares[D.missao_pilar[i]]);
 
 function preparar() {
   alvos = D.linhas.map(([m, p, c, ok, inst = null, ret = null]) => {
-    const [pdv, r, fantasia = ""] = D.pdvs[c], [rota, gc, sv] = D.rotas[r], [produto, codigo] = D.produtos[p];
-    return { m, missao: D.missoes[m], produto, codigo, pdv, fantasia, rota, gc, sv, ok, inst, ret };
+    const [pdv, r, fantasia = "", dia = "", segmento = ""] = D.pdvs[c], [rota, gc, sv] = D.rotas[r], [produto, codigo] = D.produtos[p];
+    return { m, missao: D.missoes[m], produto, codigo, pdv, fantasia, dia, segmento, rota, gc, sv, ok, inst, ret };
   });
   porPdv = new Map();
   for (const a of alvos) porPdv.has(a.pdv) ? porPdv.get(a.pdv).push(a) : porPdv.set(a.pdv, [a]);
@@ -211,9 +213,10 @@ function desenharMissoes(cel) {
 }
 
 /* ---------------------------------------------------------------- clientes */
-let busca = "", produto = "", situacaoCliente = "oportunidade", limite = 0, listados = [];
+let busca = "", dia = "", produto = "", situacaoCliente = "oportunidade", limite = 0, listados = [];
 function desenharClientes() {
-  const base = alvos.filter((a) => (aqui.gc === undefined || a.gc === aqui.gc) && (aqui.sv === undefined || a.sv === aqui.sv) && (aqui.rota === undefined || a.rota === aqui.rota) && (missao < 0 || a.m === missao));
+  const noDia = (a) => !dia || busca || (dia === "sem" ? !a.dia : diasDe(a).includes(dia));
+  const base = alvos.filter((a) => noDia(a) && (aqui.gc === undefined || a.gc === aqui.gc) && (aqui.sv === undefined || a.sv === aqui.sv) && (aqui.rota === undefined || a.rota === aqui.rota) && (missao < 0 || a.m === missao));
   const produtos = [...new Set(base.map((a) => a.produto))].sort(ordenar);
   if (!produtos.includes(produto)) produto = "";
   opcoes("f-produto", "Todos", produtos.map((p) => [p, p]), produto);
@@ -227,7 +230,7 @@ function desenharClientes() {
   $("exportar-lista").disabled = !listados.length;
   limite = limite || (celular.matches ? 5 : 10);
   $("clientes").replaceChildren(...listados.slice(0, limite).map(({ pdv, lista, faltam: f }) => el("li", {}, el("a", { href: endereco(aqui, { pdv }), onclick: () => { abriuAqui = true; } },
-    el("span", { className: "linha" }, el("span", { className: "nome", textContent: nomeCliente(lista[0]) }), el("span", { className: f.length ? "itens-faltam" : "sim", textContent: f.length ? `${f.length} ${f.length === 1 ? "item" : "itens"}` : "Tudo cumprido" })),
+    el("span", { className: "linha" }, el("span", { className: "nome" }, nomeCliente(lista[0]), " ", el("small", { textContent: [visita(lista[0]), lista[0].segmento].filter(Boolean).join(" · ") })), el("span", { className: f.length ? "itens-faltam" : "sim", textContent: f.length ? `${f.length} ${f.length === 1 ? "item" : "itens"}` : "Tudo cumprido" })),
     el("span", { className: "etiquetas" }, aqui.nivel === "rota" ? null : el("span", { className: "da-rota", textContent: nomeRota(lista[0].rota) }),
       ...[...new Set((f.length ? f : lista).map((a) => nomeMissao(a.missao)))].map((m) => el("span", { textContent: m })))))),
     ...(listados.length ? [] : [el("li", { className: "vazio", textContent: busca ? `Nenhum cliente com esse código ou nome${aqui.nivel === "total" ? "" : ` em ${aqui.nome}`}.` : "Nenhum cliente com esses filtros." })]));
@@ -244,7 +247,8 @@ function situacao(a) {
 function abrirPdv(pdv) {
   const lista = porPdv.get(pdv), { gc, sv, rota } = lista[0], ok = lista.filter((a) => a.ok).length;
   $("detalhe-titulo").textContent = nomeCliente(lista[0]);
-  $("detalhe-local").textContent = [nomeRota(rota), nomeSv(sv), nomeGc(gc)].join(", ");
+  $("detalhe-local").textContent = [`Visita: ${visita(lista[0])}`, lista[0].segmento].filter(Boolean).join(" · ");
+  $("detalhe-rota").textContent = [nomeRota(rota), nomeSv(sv), nomeGc(gc)].join(", ");
   const itens = [...lista].sort((a, b) => a.ok - b.ok).map((a) => {
     const s = situacao(a);
     return el("li", {}, el("span", {}, el("strong", { textContent: a.produto }), el("small", { textContent: nomeMissao(a.missao) + (a.inst === null && /^\d+$/.test(a.codigo) ? `, código ${a.codigo}` : "") })),
@@ -279,10 +283,10 @@ function exportarMetas() {
     linhas, [12, 11, 12, 9, 13, 34, 18, 18, 22, 26, 20, 20, 24, 28], "Metas"), "metas ");
 }
 function exportarLista() {
-  const linhas = listados.flatMap((c) => c.lista).map((a) => [a.missao, a.produto, /^\d+$/.test(a.codigo) ? +a.codigo : a.codigo, +a.pdv, a.fantasia, a.gc, a.sv, a.rota, a.ok ? "Cumpriu" : "Não cumpriu",
+  const linhas = listados.flatMap((c) => c.lista).map((a) => [a.missao, a.produto, /^\d+$/.test(a.codigo) ? +a.codigo : a.codigo, +a.pdv, a.fantasia, a.dia, a.segmento, a.gc, a.sv, a.rota, a.ok ? "Cumpriu" : "Não cumpriu",
     a.inst, a.ret, a.inst === null ? null : a.inst - a.ret]);
-  baixar(montarXlsx(["Missão", "Tarefa/Produto", "Cód. Produto", "Cód. Cliente", "Nome Fantasia", "Gerência", "Supervisão", "Rota", "Situação", "Instalações", "Retiradas", "Instalação líquida"],
-    linhas, [32, 38, 16, 13, 34, 11, 12, 9, 14, 12, 11, 18]), "");
+  baixar(montarXlsx(["Missão", "Tarefa/Produto", "Cód. Produto", "Cód. Cliente", "Nome Fantasia", "Dia de Visita", "Segmento", "Gerência", "Supervisão", "Rota", "Situação", "Instalações", "Retiradas", "Instalação líquida"],
+    linhas, [32, 38, 16, 13, 34, 20, 18, 11, 12, 9, 14, 12, 11, 18]), "");
 }
 
 /* ---------------------------------------------------------------- início e atualização */
@@ -294,6 +298,7 @@ function ligar() {
   const refazer = () => { limite = 0; desenharClientes(); };
   let espera;
   $("busca").oninput = (e) => { clearTimeout(espera); espera = setTimeout(() => { busca = simples(e.target.value.trim()); refazer(); }, 120); };
+  $("f-dia").onchange = (e) => { dia = e.target.value; refazer(); };
   $("f-produto").onchange = (e) => { produto = e.target.value; refazer(); };
   $("f-situacao").onchange = (e) => { situacaoCliente = e.target.value; refazer(); };
   $("filtrar").onclick = () => $("filtrar").setAttribute("aria-expanded", String($("filtrar").parentElement.classList.toggle("aberto")));

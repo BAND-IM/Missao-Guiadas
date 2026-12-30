@@ -86,6 +86,7 @@ tbody button[aria-expanded=true]::before { transform: rotate(90deg); }
 .itens .linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .itens strong { font-weight: 600; } .itens .nome { min-width: 0; overflow-wrap: anywhere; font-size: 16px; font-weight: 600; }
 .itens small { font-size: 13px; font-weight: 400; color: var(--apoio); }
+#clientes .nome small { display: inline-block; }
 .itens .par { display: flex; gap: 20px; } .itens .par > span { flex: 1 1 0; min-width: 0; display: grid; gap: 6px; }
 .itens .par strong { font-size: 17px; }
 .etiquetas { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -93,7 +94,7 @@ tbody button[aria-expanded=true]::before { transform: rotate(90deg); }
 .etiquetas .da-rota { padding-inline: 0 4px; background: none; color: var(--apoio); }
 .itens-faltam { font-weight: 600; white-space: nowrap; color: var(--atencao); }
 .sim { color: var(--ok); font-weight: 600; } .nao { color: var(--apoio); } .neg, .falta { color: var(--atencao); font-weight: 600; }
-.busca-clientes { display: grid; grid-template-columns: 2fr 2fr 1fr auto; align-items: end; gap: 12px; margin-bottom: 8px; }
+.busca-clientes { display: grid; grid-template-columns: 2fr 1fr 2fr 1.3fr auto; align-items: end; gap: 12px; margin-bottom: 8px; }
 #clientes a:hover .nome { text-decoration: underline; }
 .abas { gap: 4px; padding: 4px; border-radius: 12px; background: var(--superficie); }
 .abas button { flex: 1; min-height: 44px; padding: 0 6px; border: 0; border-radius: 9px; background: none; color: var(--apoio); font-weight: 600; }
@@ -135,7 +136,7 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
   #conteudo:not([data-aba=equipe]) #secao-equipe, #conteudo:not([data-aba=missoes]) #secao-missoes, #conteudo:not([data-aba=clientes]) #secao-clientes { display: none; }
   #conteudo[data-aba=clientes] .colunas { display: none; }
   .colunas { grid-template-columns: 1fr; gap: 18px; }
-  .busca-clientes { grid-template-columns: 1fr auto; } .busca-clientes .extra { display: none; }
+  .busca-clientes { grid-template-columns: 1fr auto; } .busca-clientes .busca { grid-column: 1 / -1; } .busca-clientes .extra { display: none; }
   .busca-clientes.aberto .extra { display: grid; grid-column: 1 / -1; } .busca-clientes.aberto button.extra { display: block; }
   #filtrar { min-height: 48px; } #mais { margin-block: 14px 8px; }
   dialog { width: 100vw; border-left: 0; padding: 20px 16px; }

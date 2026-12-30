@@ -40,7 +40,7 @@ PDVs em rotas eventuais (EV) ficam fora da apuração.
 | `api/v1/resumo.json` | Totais por missão e por gerência, regras e alertas. Em `metas`, alvos, meta e realizado por gerência, supervisão e rota |
 | `api/v1/linhas.json` | Um registro por linha da planilha, com listas de apoio |
 
-Em `linhas.json`, cada item de `linhas` é `[missão, produto, pdv, cumpriu]`. Os três primeiros são posições em `missoes`, `produtos` e `pdvs`. Geladeira traz mais dois valores: instalações e retiradas. Cada item de `pdvs` é `[código, posição em rotas, nome fantasia]`, e cada item de `rotas` é `[rota, gerência, supervisão]`. Em `metas`, cada item é `[posição em rotas, segmentação, [oportunidade], [meta]]`, na ordem de `pilares`.
+Em `linhas.json`, cada item de `linhas` é `[missão, produto, pdv, cumpriu]`. Os três primeiros são posições em `missoes`, `produtos` e `pdvs`. Geladeira traz mais dois valores: instalações e retiradas. Cada item de `pdvs` é `[código, posição em rotas, nome fantasia, dia de visita, segmento]`, e cada item de `rotas` é `[rota, gerência, supervisão]`. Em `metas`, cada item é `[posição em rotas, segmentação, [oportunidade], [meta]]`, na ordem de `pilares`.
 
 ## Regras
 

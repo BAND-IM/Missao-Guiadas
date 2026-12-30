@@ -75,15 +75,21 @@ def comodato(mes: str, medida: str) -> dict[str, int]:
     return {c: round(q) for c, q in soma.items()}
 
 
-def _cadastro(filtro: str) -> dict[str, tuple[str, str, str, str]]:
-    sel = ["CD_CLIENTE", "CD_ROTA", "DS_GERENCIA_COMERCIAL_ATUAL", "DS_SUPERVISOR_ATUAL", R.NOME_FANTASIA, "QUANTIDADE"]
+def _texto(valor: object) -> str:
+    """Sem espaços sobrando. O Datasphere usa '--' para vazio."""
+    texto = " ".join(str(valor or "").split())
+    return "" if texto == "--" else texto
+
+
+def _cadastro(filtro: str) -> dict[str, tuple[str, ...]]:
+    sel = ["CD_CLIENTE", "CD_ROTA", "DS_GERENCIA_COMERCIAL_ATUAL", "DS_SUPERVISOR_ATUAL", *R.PERFIL, "QUANTIDADE"]
     return {codigo(l["CD_CLIENTE"]): (str(l["CD_ROTA"] or "").strip().upper(), codigo_gc(l["DS_GERENCIA_COMERCIAL_ATUAL"]),
-                                      codigo_sv(l["DS_SUPERVISOR_ATUAL"]), " ".join(str(l[R.NOME_FANTASIA] or "").split()))
+                                      codigo_sv(l["DS_SUPERVISOR_ATUAL"]), *(_texto(l[c]) for c in R.PERFIL))
             for l in _linhas(R.CLIENTES, sel, "FL_CORRENTE eq 'S' and " + filtro)}
 
 
-def cadastro(clientes: set[str]) -> dict[str, tuple[str, str, str, str]]:
-    """{cliente: (rota, gerência, supervisão, nome fantasia)}. Lê os ativos de uma vez e busca os que faltarem pelo código."""
+def cadastro(clientes: set[str]) -> dict[str, tuple[str, ...]]:
+    """{cliente: (rota, gerência, supervisão, nome fantasia, dia de visita, segmento)}. Lê os ativos de uma vez e busca os que faltarem pelo código."""
     achados = _cadastro("STATUS_CLIENTE eq 'Ativo'")
     faltam = sorted(clientes - set(achados))
     for i in range(0, len(faltam), 80):
@@ -102,6 +108,6 @@ def coletar(alvos: list[Alvo], mes: str) -> dict:
         futuros = {n: ex.submit(t[0], *t[1:]) for n, t in tarefas.items()}
         r = {n: f.result() for n, f in futuros.items()}
     r["vendas"] = set().union(*(r.pop(f"vendas{i}") for i in range(len(lotes))))
-    r["nomes"] = {c: v[3] for c, v in r["cadastro"].items()}
+    r["perfil"] = {c: v[3:] for c, v in r["cadastro"].items()}
     r["cadastro"] = {c: v[:3] for c, v in r["cadastro"].items()}
     return r
