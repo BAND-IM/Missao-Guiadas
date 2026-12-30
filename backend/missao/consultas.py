@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import re
+import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 
-from odata import carregar_config, iterar_paginas
+from odata import ErroOData, carregar_config, iterar_paginas
 
 from . import regras as R
 from .planilha import Alvo, codigo
 
-SIMULTANEAS = 4
+SIMULTANEAS = 3
+LOTES_VENDA = 8                 # consultas menores: o Datasphere às vezes responde 500 nas grandes
+ESPERAS = (5, 20)               # segundos antes de recomeçar uma consulta que falhou no servidor
 
 
 def igual(coluna: str, valor: str) -> str:
@@ -35,7 +38,15 @@ def codigo_sv(texto: object) -> str:
 def _linhas(objeto: str, select: list[str], filtro: str, parametros: str = "") -> list[dict]:
     fim = f"{objeto}({parametros})/Set" if parametros else objeto
     url = f"{carregar_config().url_analitica}/{objeto}/{fim}"
-    return [l for pagina in iterar_paginas(url, {"$select": ",".join(select), "$filter": filtro}) for l in pagina]
+    for espera in (*ESPERAS, None):
+        try:
+            return [l for pagina in iterar_paginas(url, {"$select": ",".join(select), "$filter": filtro}) for l in pagina]
+        except ErroOData as erro:
+            # O cliente já repete a página que falhou; aqui a consulta recomeça da primeira
+            if espera is None or erro.status not in (500, 502, 503, 504):
+                raise
+            print(f"  {objeto}: HTTP {erro.status}, recomeçando em {espera}s", flush=True)
+            time.sleep(espera)
 
 
 def _venda(mes: str, colunas: list[str], extra: str) -> list[dict]:
@@ -82,7 +93,7 @@ def cadastro(clientes: set[str]) -> dict[str, tuple[str, str, str]]:
 
 def coletar(alvos: list[Alvo], mes: str) -> dict:
     skus = sorted({a.codigo for a in alvos if a.tipo == "sku"})
-    lotes = [l for i in range(SIMULTANEAS) if (l := skus[i::SIMULTANEAS])]
+    lotes = [l for i in range(LOTES_VENDA) if (l := skus[i::LOTES_VENDA])]
     # As vendas são as mais demoradas: começam primeiro
     tarefas = {f"vendas{i}": (vendas, mes, l) for i, l in enumerate(lotes)}
     tarefas |= {"cadastro": (cadastro, {a.cliente for a in alvos}), "b2b": (b2b, mes),

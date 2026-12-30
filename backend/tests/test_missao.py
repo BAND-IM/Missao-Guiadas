@@ -101,6 +101,24 @@ class Consultas(unittest.TestCase):
         self.assertIn("ANOMES_REF eq '202701'", filtro)
         self.assertIn(R.FILTRO_VENDA, filtro)
 
+    def test_recomeca_consulta_apos_erro_do_servidor(self):
+        def paginas(falhas, status):
+            restantes = [falhas]
+
+            def gerar(*_):
+                yield [{"n": 1}]
+                if restantes[0]:
+                    restantes[0] -= 1
+                    raise Q.ErroOData("erro", status)
+                yield [{"n": 2}]
+            return gerar
+        with mock.patch.object(Q, "carregar_config"), mock.patch.object(Q.time, "sleep"), mock.patch("builtins.print"):
+            with mock.patch.object(Q, "iterar_paginas", paginas(2, 500)):
+                self.assertEqual(Q._linhas("O", ["n"], "f"), [{"n": 1}, {"n": 2}])      # sem linhas repetidas
+            for falhas, status in ((3, 500), (1, 400)):
+                with mock.patch.object(Q, "iterar_paginas", paginas(falhas, status)), self.assertRaises(Q.ErroOData):
+                    Q._linhas("O", ["n"], "f")
+
     def test_falha_interrompe(self):
         with mock.patch.object(Q, "_linhas", side_effect=RuntimeError("caiu")), self.assertRaises(RuntimeError):
             Q.coletar(ALVOS, "202701")
