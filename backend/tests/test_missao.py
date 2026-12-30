@@ -1,4 +1,5 @@
 """python tests/test_missao.py: regras de cálculo e leitura da planilha, sem rede."""
+import hashlib
 import sys
 import tempfile
 import unittest
@@ -125,6 +126,16 @@ class Consultas(unittest.TestCase):
 
     def test_codigos(self):
         self.assertEqual((Q.codigo_gc("Gc. An"), Q.codigo_gc("--"), Q.codigo_sv("Sv. G3. 1"), Q.codigo_sv("Balcão")), ("AN", "", "G3.1", ""))
+
+
+class Tela(unittest.TestCase):
+    def test_versao_dos_arquivos(self):
+        """O navegador guarda CSS e JS por minutos. O ?v= muda junto com o arquivo e evita página nova com estilo antigo."""
+        site = Path(__file__).resolve().parents[2] / "site"
+        pagina = (site / "index.html").read_text(encoding="utf-8")
+        for nome in ("estilo.css", "planilha.js", "tela.js"):
+            versao = hashlib.sha256((site / nome).read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:8]
+            self.assertIn(f'"{nome}?v={versao}"', pagina, f"Em site/index.html, use {nome}?v={versao}")
 
 
 if __name__ == "__main__":
