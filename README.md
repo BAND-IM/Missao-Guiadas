@@ -1,4 +1,4 @@
-# Missão Guiadas
+# Missões Guiadas
 
 Cruza o Planificador de Missões com o SAP Datasphere (somente leitura) e mostra se cada PDV cumpriu a missão no mês.
 

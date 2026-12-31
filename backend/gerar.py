@@ -36,7 +36,7 @@ def gravar(pasta: Path, arquivos: dict[str, dict]) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Gera a API da Missão Guiadas")
+    ap = argparse.ArgumentParser(description="Gera a API das Missões Guiadas")
     ap.add_argument("--mes", help="AAAAMM")
     a = ap.parse_args()
     agora = datetime.now(BRASILIA)

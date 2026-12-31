@@ -267,7 +267,7 @@ function aoFecharPdv() {
 /* ---------------------------------------------------------------- Excel */
 function baixar(partes, nome) {
   const url = URL.createObjectURL(new Blob(partes, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-  el("a", { href: url, download: `Missao Guiadas ${nome}${D.mes}${D.teste ? " TESTE" : ""}.xlsx` }).click();
+  el("a", { href: url, download: `Missoes Guiadas ${nome}${D.mes}${D.teste ? " TESTE" : ""}.xlsx` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 function exportarMetas() {
