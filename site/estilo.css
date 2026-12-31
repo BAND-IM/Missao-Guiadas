@@ -32,7 +32,7 @@ h2 { font-size: 18px; font-weight: 620; letter-spacing: -.01em; }
 .logo { flex: none; width: 116px; height: 52px; }
 #exportar { margin-left: auto; }
 .onde { align-items: center; }
-.voltar { flex: none; padding: 0; border: 0; background: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -16px; color: #FF453D; }
+.voltar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: -16px; color: #FF453D; }
 h1:focus, .lugar:focus { outline: none; }
 .lugar { font-size: 18px; font-weight: 650; }
 main, #conteudo { display: grid; min-width: 0; gap: 24px; } main { padding-top: 24px; }
@@ -113,8 +113,8 @@ dialog { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(480px, 100vw)
 dialog[open] { animation: entrar .18s ease-out; }
 dialog::backdrop { background: rgb(0 0 0 / .6); }
 @keyframes entrar { from { transform: translateX(32px); opacity: 0; } }
-.detalhe-topo { display: flex; align-items: start; margin-bottom: 20px; }
-.detalhe-topo > div { padding-top: 7px; }
+.detalhe-topo { display: flex; justify-content: space-between; align-items: start; gap: 16px; margin-bottom: 20px; }
+.detalhe-topo > div { min-width: 0; } #fechar { flex: none; }
 .detalhe-topo h2 { font-size: 20px; overflow-wrap: anywhere; }
 #detalhe-corpo h3 { margin: 24px 0 4px; font-size: 14px; font-weight: 560; color: var(--apoio); }
 #detalhe-corpo ul { list-style: none; margin: 0; padding: 0; }
