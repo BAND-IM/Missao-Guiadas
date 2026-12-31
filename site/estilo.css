@@ -130,8 +130,8 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
   .topo h1 { min-height: 40px; margin-top: 8px; line-height: 40px; padding-right: 92px; }
   main, #conteudo { gap: 18px; } main { padding-top: 16px; }
   .so-celular { display: block; }
-  .filtros { display: none; } .filtros.inicio { display: grid; grid-template-columns: 1fr; }
-  .filtros.inicio .campo:not(.rota) { display: none; }
+  .filtros { grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; } .filtros select { padding: 0 6px; }
+  .filtros.na-rota, .filtros .da-missao { display: none; }
   .cartoes { gap: 10px; } .cartao { padding: 16px 14px; gap: 10px; } .cartao h2 { font-size: 16px; } .valor { font-size: 34px; }
   .bloco { padding: 18px 14px 8px; }
   .abas { display: flex; } .onde.so-celular { display: flex; }

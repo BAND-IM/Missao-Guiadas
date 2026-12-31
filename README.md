@@ -4,7 +4,7 @@ Cruza o Planificador de Missões com o SAP Datasphere (somente leitura) e mostra
 
 ## Tela
 
-- **Celular:** abre na lista de gerências, com um atalho para escolher a rota. Dali desce para supervisão, rota e cliente. O aparelho guarda o último lugar aberto.
+- **Celular:** abre na lista de gerências, com filtros de gerência, supervisão e rota. Dali desce para supervisão, rota e cliente. O aparelho guarda o último lugar aberto.
 - **Computador:** filtros, metas por equipe, missões e clientes na mesma página.
 - **Endereço:** guarda o que está aberto (`#gc=G1&sv=G1.1&rota=111`), então dá para enviar o link direto de uma rota.
 - **Dados novos:** com a tela aberta, ela confere a cada 5 minutos se há uma publicação nova.

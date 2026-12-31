@@ -124,7 +124,7 @@ function desenhar() {
   if (pai) { $("voltar").href = endereco(pai); $("voltar").setAttribute("aria-label", `Voltar para ${pai.nivel === "total" ? "todas as gerências" : pai.nome}`); }
   $("sem-missao").hidden = missao < 0;
   if (missao >= 0) $("sem-missao").textContent = `${nomeMissao(D.missoes[missao])}: limpar filtro`;
-  $("filtros").classList.toggle("inicio", aqui.nivel === "total");
+  $("filtros").classList.toggle("na-rota", aqui.nivel === "rota");
   desenharAbas(); desenharFiltros(); desenharCartoes(cel); desenharEquipe(cel); desenharMissoes(cel); desenharClientes();
 }
 
@@ -144,10 +144,10 @@ function opcoes(id, primeira, itens, valor) {
 function desenharFiltros() {
   const { gc, sv, rota } = aqui;
   const lista = (nivel) => [...nos.values()].filter((n) => n.nivel === nivel && (gc === undefined || n.gc === gc) && (nivel !== "rota" || sv === undefined || n.sv === sv))
-    .sort((a, b) => ordenar(a.nome, b.nome)).map((n) => [`n${n.chave}`, n.nome]);
+    .sort((a, b) => ordenar(a.nome, b.nome)).map((n) => [`n${n.chave}`, n[nivel] || n.nome]);        // o campo já diz se é supervisão ou rota
   opcoes("f-gc", "Todas", nos.get("total").filhos.map((c) => [`n${c}`, nos.get(c).nome]), gc === undefined ? "" : `n${gc}`);
   opcoes("f-sv", "Todas", lista("sv"), sv === undefined ? "" : `n${gc}|${sv}`);
-  opcoes("f-rota", celular.matches ? "Escolha sua rota" : "Todas", lista("rota"), rota === undefined ? "" : `n${gc}|${sv}|${rota}`);
+  opcoes("f-rota", "Todas", lista("rota"), rota === undefined ? "" : `n${gc}|${sv}|${rota}`);
   opcoes("f-missao", "Todas", D.missoes.map((m, i) => [String(i), nomeMissao(m)]), missao < 0 ? "" : String(missao));
 }
 
