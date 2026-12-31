@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<title>Missões Guiadas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23D9141E'/%3E%3Cpath d='M4 8.5l2.7 2.7L12 5.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css?v=3a234460">
+</head>
+<body>
+<header class="topo">
+  <div class="largura topo-linha">
+    <img class="logo" src="logo.png" width="80" height="36" alt="Coca-Cola Bandeirantes">
+    <div>
+      <h1 id="titulo" tabindex="-1">Missões Guiadas</h1>
+      <div id="onde" class="onde so-celular" hidden>
+        <a id="voltar" class="voltar" href="#inicio"><svg width="11" height="18" viewBox="0 0 11 18" aria-hidden="true"><path d="M9 2 2 9l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <p id="lugar" class="lugar" tabindex="-1"></p>
+      </div>
+      <p id="local" class="apoio"></p>
+      <div class="atualizacao"><p id="atualizado" class="apoio">Carregando dados…</p><span id="teste" class="tag" hidden>Dados Teste</span></div>
+    </div>
+    <button id="exportar" class="botao" type="button" disabled>Exportar Excel</button>
+  </div>
+</header>
+
+<main class="largura" id="painel">
+  <p id="aviso" class="aviso" role="status" hidden></p>
+  <div id="conteudo" hidden>
+    <div class="filtros" id="filtros">
+      <label class="campo"><span>Gerência</span><select id="f-gc"></select></label>
+      <label class="campo"><span>Supervisão</span><select id="f-sv"></select></label>
+      <label class="campo"><span>Rota</span><select id="f-rota"></select></label>
+      <label class="campo da-missao"><span>Missão</span><select id="f-missao"></select></label>
+    </div>
+    <button id="sem-missao" class="botao-contorno so-celular" type="button" hidden></button>
+    <div class="cartoes" id="cartoes"></div>
+    <div class="abas so-celular" id="abas" role="group" aria-label="O que mostrar">
+      <button type="button" data-aba="equipe"></button><button type="button" data-aba="clientes">Clientes</button><button type="button" data-aba="missoes">Missões</button>
+    </div>
+    <div class="colunas" id="colunas">
+      <section class="bloco" id="secao-equipe">
+        <div class="titulo-secao"><h2 id="titulo-equipe"></h2><span id="apoio-equipe" class="apoio"></span></div>
+        <div id="equipe"></div>
+      </section>
+      <section class="bloco" id="secao-missoes">
+        <div class="titulo-secao"><h2>Missões</h2><span class="apoio">escolha para ver os clientes</span></div>
+        <div id="missoes"></div>
+      </section>
+    </div>
+    <section class="bloco" id="secao-clientes">
+      <div class="titulo-secao"><h2 id="titulo-clientes"></h2><span id="contagem" class="apoio" role="status"></span></div>
+      <div class="busca-clientes">
+        <label class="campo busca"><span>Buscar cliente</span><input id="busca" type="search" autocomplete="off" placeholder="Código ou nome"></label>
+        <label class="campo"><span>Dia de visita</span><select id="f-dia"><option value="">Todos</option><option value="Seg">Segunda</option><option value="Ter">Terça</option><option value="Qua">Quarta</option><option value="Qui">Quinta</option><option value="Sex">Sexta</option><option value="Sab">Sábado</option><option value="sem">Sem dia</option></select></label>
+        <button id="filtrar" class="botao-contorno so-celular" type="button" aria-expanded="false">Filtrar</button>
+        <label class="campo extra"><span>Produto</span><select id="f-produto"></select></label>
+        <label class="campo extra"><span>Mostrar</span><select id="f-situacao"><option value="oportunidade">Com oportunidades</option><option value="completo">Tudo cumprido</option><option value="">Todos</option></select></label>
+        <button id="exportar-lista" class="botao-contorno extra" type="button">Exportar lista</button>
+      </div>
+      <ul class="itens" id="clientes"></ul>
+      <button id="mais" class="botao-contorno" type="button" hidden></button>
+    </section>
+  </div>
+</main>
+
+<footer class="largura rodape">
+  <details><summary>Como calculamos</summary><dl id="notas"></dl></details>
+</footer>
+
+<dialog id="detalhe" aria-labelledby="detalhe-titulo">
+  <div class="detalhe-topo">
+    <div><h2 id="detalhe-titulo"></h2><p id="detalhe-local" class="apoio"></p><p id="detalhe-rota" class="apoio"></p></div>
+    <button id="fechar" class="botao-contorno" type="button">Voltar</button>
+  </div>
+  <div id="detalhe-corpo"></div>
+</dialog>
+<noscript><p class="largura aviso">Ative o JavaScript para ver os dados.</p></noscript>
+<script src="planilha.js?v=c6a351f1"></script>
+<script src="tela.js?v=18b81195"></script>
+</body>
+</html>
