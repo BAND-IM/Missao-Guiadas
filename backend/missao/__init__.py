@@ -1,1 +1,1 @@
-"""Missão Guiadas: regras, consultas e cálculo."""
+"""Missões Guiadas: regras, consultas e cálculo."""
